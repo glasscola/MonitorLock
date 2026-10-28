@@ -1,0 +1,8 @@
+dist/
+UserData/
+*.log
+*.tmp
+__pycache__/
+.vs/
+bin/
+obj/

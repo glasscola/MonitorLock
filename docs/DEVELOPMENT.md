@@ -1,0 +1,56 @@
+# MonitorLock
+
+Windows 10/11용 휴대용 모니터 전환 및 커서 잠금 앱입니다.
+
+## 빌드
+
+Windows PowerShell에서 실행합니다. Windows에 포함된 .NET Framework C# 컴파일러를 사용하며 NuGet이나 인터넷 다운로드는 필요하지 않습니다.
+
+```powershell
+.\build.ps1
+```
+
+결과는 `dist/`에 생성됩니다. `MonitorLock.exe`, `MonitorLock.exe.config`, `MonitorLock.ico`를 함께 배포하세요. .NET Framework 4.8 이상이 필요합니다. `make_icon.py`는 아이콘을 변경할 때만 필요하며 Pillow를 사용합니다. 이미 생성한 아이콘이 포함되어 있습니다.
+
+## 구조
+
+- `src/Native.cs`: Windows 디스플레이, 커서, 키보드 API와 native ABI.
+- `src/Displays.cs`: 물리 모니터 식별, 실제 픽셀 좌표, 단독 출력, 확장, 정확한 구성 캡처와 복원.
+- `src/Hotkeys.cs`: 일반 키 1~3개 조합, modifier 정규화, 키 반복 차단, 녹화, 조합 중복 검사.
+- `src/MainForm.cs`, `src/Controls.cs`: 한국어 UI, 모니터 배치도, 단축키 설정, 15초 확인창.
+- `src/Program.cs`: 단일 인스턴스, 숨김 watchdog 프로세스, 예외 복구, 진단 진입점.
+- `src/Storage.cs`: 원자적 XML 설정 저장과 로컬 진단 로그.
+- `src/SelfTests.cs`: 로직 검사와 실제 Windows 시스템 통합 검사.
+
+## 검사
+
+기본 검사는 모니터 정보를 읽지만 화면 구성과 커서 잠금을 변경하지 않습니다.
+
+```powershell
+$p = Start-Process .\dist\MonitorLock.exe -ArgumentList '--self-test --data-dir "C:\temp\MonitorLock-test"' -Wait -PassThru
+$p.ExitCode
+```
+
+`--system-test`는 실제 커서 제한, 각 모니터 단독 출력, 비활성 화면 활성화, 확장/복원, 강제 종료 watchdog을 검사합니다. 실제 화면이 잠시 변경됩니다. 새 테스트 폴더를 지정하고 평상시 작업이 없는 상태에서 실행하세요. 마지막에 원래 화면 구성으로 복구합니다. 결과는 지정한 폴더의 `system-test.txt`에 기록됩니다.
+
+`--diagnose --data-dir <폴더>`는 모니터와 OS 상태를 `diagnostics.txt`에 저장합니다.
+
+`--watch`와 `--safety-probe`는 내부 보조 프로세스용이므로 직접 실행하지 마세요.
+
+## 설계상 동작
+
+커서는 `ClipCursor`로 제한하고 UI timer가 제한을 재적용합니다. 잠금은 창의 활성 상태와 연동하지 않습니다. Windows 잠금 화면, 장치 분리, 완전 종료는 예외로 해제합니다. 프로세스 메모리 변경, 게임 DLL 주입, 키 입력 내용 기록은 사용하지 않습니다.
+
+기본 단축키는 Ctrl+Alt+L / U / C / E이고, 고정 긴급 해제는 Ctrl+Alt+Pause입니다. Hook에서 인식한 조합의 마지막 키는 전달하지 않으며 먼저 누른 키는 전달될 수 있습니다. 모든 게임/안티치트와의 호환성을 보장하지 않습니다.
+
+화면 모드 변경은 `SetDisplayConfig`를 사용하며 적용 전 네이티브 경로와 모드 배열을 XML로 보관합니다. 미확인 상태에서 부모 프로세스가 종료되면 별도 프로세스가 화면을 복구하고 확장된 바탕화면에서 커서 제한도 다시 해제합니다.
+
+설정은 기본적으로 실행 파일 옆 `UserData/`에 저장합니다. 단축키 설정과 모니터 선택은 유지하지만 활성 잠금 상태는 재시작 시 복원하지 않습니다. 자동 시작 등록이나 설치 작업은 하지 않습니다.
+
+## 참고한 Windows 공식 문서
+
+- [ClipCursor](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-clipcursor)
+- [QueryDisplayConfig](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-querydisplayconfig)
+- [SetDisplayConfig](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-setdisplayconfig)
+- [RegisterHotKey](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-registerhotkey)
+- [Windows Forms High DPI](https://learn.microsoft.com/en-us/dotnet/desktop/winforms/high-dpi-support-in-windows-forms)
