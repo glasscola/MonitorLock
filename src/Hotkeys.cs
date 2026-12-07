@@ -26,17 +26,30 @@ namespace MonitorLock {
         public static readonly int[] Emergency={17,18,19};
         const uint WakeMessage=0x8001;
         public bool MouseHookActive { get { return mouseHook!=IntPtr.Zero; } }
-        public void Install() {
-            var ready=new ManualResetEvent(false); Exception failure=null;
+        public bool Active { get { return keyboardHook!=IntPtr.Zero; } }
+        // Win32 error of the last failed keyboard hook installation, 0 when it worked.
+        public int LastError { get; private set; }
+        // Self test only: the next N hook installations fail as if Windows refused them.
+        internal static int FailForTest;
+        // Windows can briefly refuse the hook (for example while the session is switching), so it is tried a few times.
+        // Returns false instead of throwing; the caller retries later and the app keeps working without hotkeys meanwhile.
+        public bool Install(int attempts=3) {
+            if(Active) return true;
+            var ready=new ManualResetEvent(false); bool ok=false;
             thread=new Thread(delegate() {
                 try {
                     Native.Msg first; Native.PeekMessage(out first,IntPtr.Zero,0,0,0); // creates the thread message queue
-                    threadId=Native.GetCurrentThreadId();
                     keyboardCallback=KeyboardCallback; mouseCallback=MouseCallback;
-                    keyboardHook=Native.SetWindowsHookEx(13,keyboardCallback,Native.GetModuleHandle(null),0);
-                    if(keyboardHook==IntPtr.Zero) throw new Win32Exception(Marshal.GetLastWin32Error(),"전역 단축키 감지를 시작하지 못했습니다.");
+                    for(int i=0;i<attempts && keyboardHook==IntPtr.Zero;i++) {
+                        if(i>0) Thread.Sleep(300);
+                        if(FailForTest>0) { FailForTest--; LastError=5; continue; }
+                        keyboardHook=Native.SetWindowsHookEx(13,keyboardCallback,Native.GetModuleHandle(null),0);
+                        if(keyboardHook==IntPtr.Zero) LastError=Marshal.GetLastWin32Error();
+                    }
+                    if(keyboardHook==IntPtr.Zero) { ready.Set(); return; }
+                    LastError=0; threadId=Native.GetCurrentThreadId(); ok=true;
                     UpdateMouseHook();
-                } catch(Exception e) { failure=e; ready.Set(); return; }
+                } catch(Exception e) { Storage.Log("Input thread: "+e); ready.Set(); return; }
                 ready.Set();
                 Native.Msg msg;
                 while(Native.GetMessage(out msg,IntPtr.Zero,0,0)>0) { if(msg.Message==WakeMessage) UpdateMouseHook(); }
@@ -46,7 +59,7 @@ namespace MonitorLock {
             thread.IsBackground=true; thread.Name="MonitorLock input"; thread.Priority=ThreadPriority.AboveNormal;
             RefreshMouseNeed(false);
             thread.Start(); ready.WaitOne();
-            if(failure!=null) throw failure;
+            return ok;
         }
         public static bool IsMouse(int key) { return key==4 || key==5 || key==6; }
         public static int Normalize(int vk) {

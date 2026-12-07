@@ -57,6 +57,8 @@ $p.ExitCode
 
 수동 잠금은 창의 활성 상태와 연동하지 않습니다. 자동 잠금은 전경 창의 실행 파일 이름이 등록한 게임과 같을 때만 적용합니다. MonitorLock이 건 제한만 해제하므로 게임 자체의 `ClipCursor`는 건드리지 않습니다. Windows 잠금 화면, 장치 분리, 완전 종료는 예외로 해제합니다.
 
+키보드 훅 설치는 시작할 때 3번까지 시도하고, 실패해도 예외를 던지지 않습니다(`Hotkeys.Install`은 bool, `LastError`에 Win32 오류). `MainForm.StartHotkeys`가 상태 줄로 알리고 3초마다 다시 시도합니다. 긴급 해제는 `RegisterHotKey`로 따로 등록하므로 훅 없이도 동작합니다.
+
 입력 훅은 전용 스레드의 메시지 루프에서 실행합니다. UI 스레드가 바빠도 시스템 입력이 지연되지 않습니다. 마우스 훅(WH_MOUSE_LL)은 마우스 버튼 단축키가 있거나 녹화 중일 때만 설치합니다. 훅 스레드는 설정 목록의 복사본(`SetBindings`)만 읽습니다.
 
 다녀오기는 출발 커서 위치와 전경 창을 기억합니다. 돌아올 때 `AttachThreadInput` + `SetForegroundWindow`로 게임 창을 다시 활성화합니다.

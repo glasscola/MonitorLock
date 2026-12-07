@@ -69,6 +69,11 @@ namespace MonitorLock {
             if(File.Exists(target)) File.Replace(temp,target,null); else File.Move(temp,target);
         }
         public static void Delete(string name) { try { File.Delete(FilePath(name)); } catch { } }
-        public static void Log(string message) { try { File.AppendAllText(FilePath("MonitorLock.log"),DateTime.Now.ToString("s")+" "+message+Environment.NewLine); } catch { } }
+        // Falls back to %LOCALAPPDATA%\MonitorLock when the program folder is read-only.
+        public static void Log(string message) {
+            string line=DateTime.Now.ToString("s")+" "+message+Environment.NewLine;
+            try { Directory.CreateDirectory(DirectoryPath); File.AppendAllText(FilePath("MonitorLock.log"),line); return; } catch { }
+            try { string dir=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"MonitorLock"); Directory.CreateDirectory(dir); File.AppendAllText(Path.Combine(dir,"MonitorLock.log"),line); } catch { }
+        }
     }
 }

@@ -63,12 +63,12 @@ namespace MonitorLock {
             }
             settings.Bindings=accepted;
             foreach(var b in Settings.Defaults().Bindings) if(!settings.Bindings.Any(x=>x.Action==b.Action)) settings.Bindings.Add(new Binding(b.Action));
-            Theme.SetupForm(this); Text="MonitorLock v3 · 모니터와 마우스 제어"; ClientSize=new Size(1000,850); MinimumSize=new Size(850,700); StartPosition=FormStartPosition.CenterScreen;
+            Theme.SetupForm(this); Text="MonitorLock v4 · 모니터와 마우스 제어"; ClientSize=new Size(1000,850); MinimumSize=new Size(850,700); StartPosition=FormStartPosition.CenterScreen;
             BuildUI(); BuildTray();
             hotkeys.SetBindings(settings.Bindings);
             hotkeys.Fired=delegate(string action,bool pressed) { if(!IsDisposed&&IsHandleCreated) BeginInvoke((Action)delegate { if(!IsDisposed) RunAction(action,pressed); }); };
             Load+=delegate {
-                try { hotkeys.Install(); } catch(Exception e) { Error(e); }
+                StartHotkeys(true);
                 Native.RegisterHotKey(Handle,0x4D4C,3|0x4000,19);
                 RefreshMonitors(); BuildGames();
                 enforcement.Start(); refresh.Start();
@@ -77,6 +77,7 @@ namespace MonitorLock {
             enforcement.Interval=60; enforcement.Tick+=Enforce;
             refresh.Interval=250; refresh.Tick+=delegate {
                 hotkeys.Reconcile();
+                if(!hotkeys.Active && ticks%12==0) StartHotkeys(false);
                 if(showEvent.WaitOne(0)) ShowMain();
                 if(++ticks%12==0 && !displayBusy) { try { RefreshMonitors(); } catch(Exception e) { Storage.Log(e.Message); } }
             };
@@ -90,7 +91,7 @@ namespace MonitorLock {
             var header=new Panel {Dock=DockStyle.Top,Height=120,Padding=new Padding(26,20,26,12)};
             var title=Theme.Label("MonitorLock",25,Theme.Text); title.Font=Theme.Font(25,FontStyle.Bold); title.Location=new Point(26,15); header.Controls.Add(title);
             var tagline=Theme.Label("게임에 집중하세요. 마우스는 선택한 화면 안에.",10,Theme.Muted); tagline.Location=new Point(29,78); header.Controls.Add(tagline);
-            var version=Theme.Label("WINDOWS 10 / 11   ·   v3",9,Theme.Muted); version.Location=new Point(700,35); header.Controls.Add(version);
+            var version=Theme.Label("WINDOWS 10 / 11   ·   v4",9,Theme.Muted); version.Location=new Point(700,35); header.Controls.Add(version);
             header.Resize+=delegate { version.Left=header.ClientSize.Width-version.Width-26; };
             var tabs=new TabControl {Dock=DockStyle.Fill,Padding=new Point(22,10),Font=Theme.Font(10,FontStyle.Bold)};
             var control=new TabPage("컨트롤") {BackColor=Theme.Background,Padding=new Padding(18)};
@@ -577,6 +578,18 @@ namespace MonitorLock {
         void Notice(string text) { if(notice!=null)notice.Text=text; }
         void Toast(string text) { Notice(text); if(settings.Toasts&&tray!=null) { tray.BalloonTipTitle="MonitorLock"; tray.BalloonTipText=text; tray.ShowBalloonTip(1600); } }
         void Try(Action action) { try { action(); } catch(Exception e) { Error(e); } }
+        // Without the keyboard hook the buttons, tray, auto lock and the fixed emergency key still work, so this is a notice, not a dialog.
+        bool hotkeysWarned;
+        void StartHotkeys(bool first) {
+            if(hotkeys.Install(first?3:1)) {
+                if(hotkeysWarned) { Notice("전역 단축키 감지를 다시 시작했습니다."); Storage.Log("Keyboard hook installed after retry."); }
+                hotkeysWarned=false; return;
+            }
+            if(hotkeysWarned) return;
+            hotkeysWarned=true; Storage.Log("Keyboard hook failed: Win32 error "+hotkeys.LastError);
+            Notice("전역 단축키 감지를 시작하지 못했습니다(오류 "+hotkeys.LastError+"). 자동으로 다시 시도합니다. 버튼, 트레이, 긴급 해제 키는 그대로 동작합니다.");
+            if(settings.Toasts && tray!=null) tray.ShowBalloonTip(4000,"MonitorLock","단축키 감지를 시작하지 못해 다시 시도하는 중입니다.",ToolTipIcon.Warning);
+        }
         void Error(Exception e) { Storage.Log(e.ToString()); Notice(e.Message); MessageBox.Show(this,e.Message,"MonitorLock",MessageBoxButtons.OK,MessageBoxIcon.Information); }
         public void ShowMain() {
             var target=Usable(appliedId);

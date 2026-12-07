@@ -95,6 +95,15 @@ namespace MonitorLock {
                 string path=WindowTools.ProcessPath((uint)Process.GetCurrentProcess().Id);
                 Assert(path!=null && path.EndsWith(".exe",StringComparison.OrdinalIgnoreCase)); Assert(WindowTools.Applications()!=null);
             });
+            test("Keyboard hook failure is retried instead of stopping the program",delegate {
+                var h=new Hotkeys();
+                try {
+                    Hotkeys.FailForTest=3; Assert(!h.Install() && !h.Active && h.LastError==5);
+                    Hotkeys.FailForTest=1; Assert(h.Install() && h.Active && h.LastError==0);
+                    Assert(h.Install());
+                    h.SetBindings(new[]{new Binding("trip",5)}); Assert(WaitFor(delegate { return h.MouseHookActive; }));
+                } finally { Hotkeys.FailForTest=0; h.Dispose(); }
+            });
             // ---- v3 ----
             test("Preset keeps current positions with the primary at the origin",delegate {
                 var a=Fake("a",1,0,0,2560,1440); var b=Fake("b",2,2560,180,1920,1080); var c=Fake("c",3,0,0,0,0); c.Active=false; c.Bounds=System.Drawing.Rectangle.Empty;
