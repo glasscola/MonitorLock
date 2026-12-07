@@ -12,9 +12,7 @@
 
 **v2 기능:** 등록한 게임에 들어가면 자동으로 잠그고 나가면 풀어 주는 **게임별 자동 잠금**, 마우스 옆 버튼 한 번으로 디스코드·공략 화면에 갔다가 게임으로 돌아오는 **보조 화면 다녀오기**.
 
-[**프로그램 다운로드**](https://github.com/glasscola/MonitorLock/releases/latest) · [**캡처 포함 상세 설명서 PDF**](docs/MonitorLock-Guide.pdf)
-
-![MonitorLock v6 메인 화면](docs/screenshots/01-main.png)
+[**프로그램 다운로드**](https://github.com/glasscola/MonitorLock/releases/latest) · [**사용 안내**](docs/사용안내.txt)
 
 ## 사용 방법
 

@@ -69,15 +69,7 @@ Windows PowerShell에서 실행합니다. Windows에 포함된 .NET Framework C#
 
 
 
-`docs/guide/MonitorLock-Guide.html`이 PDF 설명서의 원본입니다. 캡처는 `docs/screenshots/`를 씁니다. Edge로 PDF를 다시 만듭니다.
-
-
-
-```powershell
-
-& "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe" --headless=new --no-pdf-header-footer --print-to-pdf="$PWD\docs\MonitorLock-Guide.pdf" "$PWD\docs\guide\MonitorLock-Guide.html"
-
-```
+`docs/guide/MonitorLock-Guide.html`은 글로만 된 설명서입니다. 개인정보 노출을 막기 위해 v6부터 스크린샷과 PDF는 저장소와 배포에 넣지 않습니다.
 
 
 
