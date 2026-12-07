@@ -12,11 +12,17 @@ namespace MonitorLock {
         public Binding(string action, params int[] keys) { Action=action; Keys=keys; }
     }
     public class Settings {
+        public const int CurrentVersion = 2;
+        // v1 files have no Version element and load with the defaults below.
+        public int Version = CurrentVersion;
         public string Selected = "";
         public bool CloseToTray = true;
         public bool Toasts = true;
+        public string TripTarget = "";
+        public bool TripFocus = true;
         public List<Binding> Bindings = new List<Binding>();
         public List<Alias> Aliases = new List<Alias>();
+        public List<GameRule> Games = new List<GameRule>();
         public static Settings Defaults() {
             var s=new Settings();
             s.Bindings.Add(new Binding("toggle", 17, 18, 76));
@@ -24,8 +30,17 @@ namespace MonitorLock {
             s.Bindings.Add(new Binding("current", 17, 18, 67));
             s.Bindings.Add(new Binding("extend", 17, 18, 69));
             s.Bindings.Add(new Binding("temporary"));
+            s.Bindings.Add(new Binding("trip"));
             return s;
         }
+    }
+    // Matched by executable file name so game updates that move the install folder keep working.
+    public class GameRule {
+        public string Exe = "";
+        public string Path = "";
+        public string Name = "";
+        public string Monitor = "";
+        public bool Enabled = true;
     }
     public class Alias { public string Id=""; public string Name=""; }
     internal static class Storage {

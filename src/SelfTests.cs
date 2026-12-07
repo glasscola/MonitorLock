@@ -36,10 +36,71 @@ namespace MonitorLock {
             test("Settings save and reload retains physical display identity",delegate {var s=Settings.Defaults();s.Selected="test-monitor-identity";s.Bindings.Add(new Binding("custom",120,65,83));Storage.Save("test-settings.xml",s);var restored=Storage.Load<Settings>("test-settings.xml");Assert(restored.Selected==s.Selected);Assert(restored.Bindings.Last().Keys.SequenceEqual(new[]{120,65,83}));Storage.Delete("test-settings.xml");});
             test("Active display capture can be serialized without applying changes",delegate {var snapshot=Displays.Capture();Assert(snapshot.PathCount>0);Storage.Save("test-snapshot.xml",snapshot);var restored=Storage.Load<DisplaySnapshot>("test-snapshot.xml");Assert(restored.Paths.SequenceEqual(snapshot.Paths));Assert(restored.Modes.SequenceEqual(snapshot.Modes));Storage.Delete("test-snapshot.xml");});
             test("Connected display enumeration returns unique identities",delegate {var monitors=Displays.List();Assert(monitors.Count>0);Assert(monitors.Select(m=>m.Id).Distinct().Count()==monitors.Count);Assert(monitors.Where(m=>m.Active).Any(m=>m.Bounds.Width>0));});
+            // ---- v2 ----
+            test("Mouse hook structure matches Windows ABI",delegate { Assert(Marshal.SizeOf(typeof(Native.MouseData))==(IntPtr.Size==8?32:24)); Assert(Marshal.SizeOf(typeof(Native.Msg))==(IntPtr.Size==8?48:32)); });
+            test("Mouse side button binding fires once and is not passed on",delegate {
+                int fired=0; var h=new Hotkeys(); h.Bindings.Add(new Binding("trip",6)); h.Fired=delegate(string a,bool p) { if(a=="trip"&&p) fired++; };
+                Assert(h.Feed(6,true)); Assert(h.Feed(6,false)); Assert(fired==1); Assert(!h.Feed(5,true)); Assert(!h.Feed(5,false));
+                Assert(Hotkeys.Text(new[]{6})=="마우스 앞으로 버튼"); Assert(Hotkeys.Text(new[]{17,4})=="Ctrl + 마우스 휠 버튼");
+            });
+            test("Hook bindings are an isolated copy of the settings",delegate {
+                int fired=0; var settingsList=new List<Binding>{new Binding("test",120)}; var h=new Hotkeys(); h.SetBindings(settingsList); h.Fired=delegate { fired++; };
+                settingsList[0].Keys=new[]{121}; h.Feed(120,true); Assert(fired==1);
+            });
+            test("Input thread installs the mouse hook only while a mouse button is bound",delegate {
+                var h=new Hotkeys();
+                try {
+                    h.Install(); Assert(!h.MouseHookActive);
+                    h.SetBindings(new[]{new Binding("trip",5)}); Assert(WaitFor(delegate { return h.MouseHookActive; }));
+                    h.SetBindings(new[]{new Binding("trip",120)}); Assert(WaitFor(delegate { return !h.MouseHookActive; }));
+                    h.StartCapture(); Assert(WaitFor(delegate { return h.MouseHookActive; }));
+                    h.StopCapture(); Assert(WaitFor(delegate { return !h.MouseHookActive; }));
+                } finally { h.Dispose(); }
+            });
+            test("Lock priority: away beats manual, manual beats auto, pause only stops auto",delegate {
+                Assert(LockPolicy.Decide(false,false,true,true,false)==LockSource.Manual);
+                Assert(LockPolicy.Decide(false,false,false,true,false)==LockSource.Auto);
+                Assert(LockPolicy.Decide(false,false,false,true,true)==LockSource.None);
+                Assert(LockPolicy.Decide(false,false,true,true,true)==LockSource.Manual);
+                Assert(LockPolicy.Decide(false,true,true,true,false)==LockSource.None);
+                Assert(LockPolicy.Decide(true,false,true,false,false)==LockSource.None);
+                Assert(LockPolicy.Decide(false,false,false,false,false)==LockSource.None);
+            });
+            test("Game rules match executable name, ignoring case and disabled rules",delegate {
+                var rules=new List<GameRule>{new GameRule{Exe="eldenring.exe",Name="ELDEN RING"},new GameRule{Exe="game.exe",Enabled=false}};
+                Assert(LockPolicy.Match(rules,"EldenRing.EXE")==rules[0]); Assert(LockPolicy.Match(rules,"game.exe")==null); Assert(LockPolicy.Match(rules,"")==null); Assert(LockPolicy.Match(rules,"chrome.exe")==null);
+            });
+            test("Auto lock picks the monitor holding most of the game window",delegate {
+                var a=Fake("a",1,0,0,1920,1080); var b=Fake("b",2,1920,0,2560,1440); var off=Fake("c",3,0,0,0,0); off.Active=false;
+                var list=new List<MonitorInfo>{a,b,off};
+                Assert(LockPolicy.MonitorFor(list,new System.Drawing.Rectangle(1800,100,800,600))==b);
+                Assert(LockPolicy.MonitorFor(list,new System.Drawing.Rectangle(-8,-8,1936,1096))==a);
+                Assert(LockPolicy.MonitorFor(list,new System.Drawing.Rectangle(9000,9000,10,10))==null);
+            });
+            test("Trip target: chosen screen, otherwise another screen, never the current one",delegate {
+                var a=Fake("a",1,0,0,1920,1080); var b=Fake("b",2,1920,0,1920,1080); var c=Fake("c",3,-1920,0,1920,1080);
+                var list=new List<MonitorInfo>{c,b,a};
+                Assert(LockPolicy.TripTarget(list,"",a)==b); Assert(LockPolicy.TripTarget(list,"c",a)==c); Assert(LockPolicy.TripTarget(list,"a",a)==null);
+                Assert(LockPolicy.TripTarget(list,"missing",b)==a); Assert(LockPolicy.TripTarget(new List<MonitorInfo>{a},"",a)==null);
+            });
+            test("Version 1 settings load with version 2 defaults",delegate {
+                File.WriteAllText(Storage.FilePath("test-v1.xml"),"<?xml version=\"1.0\"?><Settings xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\"><Selected>m1</Selected><CloseToTray>false</CloseToTray><Toasts>true</Toasts><Bindings><Binding><Action>toggle</Action><Keys><int>17</int><int>18</int><int>76</int></Keys></Binding></Bindings><Aliases /></Settings>");
+                var loaded=Storage.Load<Settings>("test-v1.xml"); Storage.Delete("test-v1.xml");
+                Assert(loaded!=null && loaded.Selected=="m1" && !loaded.CloseToTray && loaded.Games!=null && loaded.Games.Count==0 && loaded.TripFocus && loaded.TripTarget=="");
+                var s=Settings.Defaults(); s.Games.Add(new GameRule{Exe="x.exe",Name="X",Monitor="m2",Enabled=false}); Storage.Save("test-v2.xml",s);
+                var back=Storage.Load<Settings>("test-v2.xml"); Storage.Delete("test-v2.xml");
+                Assert(back.Version==2 && back.Games.Count==1 && back.Games[0].Monitor=="m2" && !back.Games[0].Enabled && back.Bindings.Any(b=>b.Action=="trip"));
+            });
+            test("Process identification reads this program's executable",delegate {
+                string path=WindowTools.ProcessPath((uint)Process.GetCurrentProcess().Id);
+                Assert(path!=null && path.EndsWith(".exe",StringComparison.OrdinalIgnoreCase)); Assert(WindowTools.Applications()!=null);
+            });
             results.Add("RESULT: "+(results.Count-failed)+" passed, "+failed+" failed");
             File.WriteAllLines(String.IsNullOrEmpty(reportPath)?Storage.FilePath("self-test.txt"):reportPath,results.ToArray()); return failed==0?0:1;
         }
         static void Assert(bool condition) { if(!condition) throw new Exception("Assertion failed"); }
+        static bool WaitFor(Func<bool> condition) { var deadline=DateTime.UtcNow.AddSeconds(2); while(!condition()) { if(DateTime.UtcNow>deadline) return false; Thread.Sleep(20); } return true; }
+        static MonitorInfo Fake(string id,int number,int x,int y,int w,int h) { return new MonitorInfo {Id=id,Key=id,Name=id,Gdi="",Number=number,Active=true,Bounds=new System.Drawing.Rectangle(x,y,w,h)}; }
         public static int SafetyProbe() {
             var start=new ProcessStartInfo(Application.ExecutablePath,"--watch "+Process.GetCurrentProcess().Id+" --data-dir "+Program.Quote(Storage.DirectoryPath)) {UseShellExecute=false,CreateNoWindow=true,WindowStyle=ProcessWindowStyle.Hidden};
             Process.Start(start);
