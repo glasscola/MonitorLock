@@ -14,15 +14,21 @@ Windows PowerShell에서 실행합니다. Windows에 포함된 .NET Framework C#
 
 ## 구조
 
-- `src/Native.cs`: Windows 디스플레이, 커서, 키보드 API와 native ABI.
-- `src/Displays.cs`: 물리 모니터 식별, 실제 픽셀 좌표, 단독 출력, 확장, 즐겨찾기 배치 적용(`ApplyLayout`), 정확한 구성 캡처와 복원.
-- `src/Hotkeys.cs`: 전용 입력 스레드의 키보드/마우스 훅, 키·마우스 버튼 1~3개 조합, modifier 정규화, 키 반복 차단, 녹화, 조합 중복 검사.
-- `src/Layouts.cs`: 화면 구성 즐겨찾기의 순수 배치 규칙(`PresetLayout`: 저장, 정규화, 연결 확인, 일치 판별, 대체 배치).
-- `src/Games.cs`: 잠금 우선순위(`LockPolicy`), 게임 규칙 매칭, 창/프로세스 조회, 창 활성화, 실행 중인 프로그램 목록.
-- `src/MainForm.cs`, `src/Controls.cs`: 한국어 UI, 모니터 배치도, 화면 구성 즐겨찾기, 게임 자동 잠금 탭, 보조 화면 다녀오기, 단축키 설정, 게임 선택 창, 15초 확인창.
+`build.ps1`은 `src` 아래의 모든 `.cs`를 하위 폴더까지 컴파일합니다. 파일은 기능별로 나눠 한 파일이 커지지 않게 합니다.
+
 - `src/Program.cs`: 단일 인스턴스, 숨김 watchdog 프로세스, 예외 복구, 진단 진입점.
-- `src/Storage.cs`: 원자적 XML 설정 저장과 로컬 진단 로그.
-- `src/SelfTests.cs`: 로직 검사와 실제 Windows 시스템 통합 검사.
+- `src/Core/`: Windows UI와 무관한 핵심 로직.
+  - `Native.cs`: Windows 디스플레이, 커서, 입력 API와 native ABI.
+  - `Displays.cs`: 물리 모니터 식별, 실제 픽셀 좌표, 단독 출력, 확장, 즐겨찾기 배치 적용(`ApplyLayout`), 정확한 구성 캡처와 복원.
+  - `Hotkeys.cs`: 전용 입력 스레드의 키보드/마우스 훅, 조합 키, 녹화, 진입 금지 경계(`SetBarriers`).
+  - `Barriers.cs`: 진입 금지 규칙(`Barrier.Resolve` 경계 처리, `Nearest`, 막힌 화면 판별 `Unreachable`).
+  - `Games.cs`: 잠금 우선순위(`LockPolicy`), 게임 규칙 매칭, 창/프로세스 조회, 창 활성화.
+  - `Layouts.cs`: 화면 구성 즐겨찾기의 배치 규칙(`PresetLayout`).
+  - `Storage.cs`: 원자적 XML 설정 저장과 로컬 진단 로그.
+- `src/UI/`: 화면. `MainForm`은 partial class로 기능별 파일에 나뉩니다.
+  - `MainForm.cs`(상태·시작·종료·공통), `MainForm.ControlTab.cs`, `MainForm.Games.cs`, `MainForm.Shortcuts.cs`, `MainForm.Presets.cs`, `MainForm.Barriers.cs`, `MainForm.Actions.cs`, `MainForm.Policy.cs`, `MainForm.Tray.cs`.
+  - `Theme.cs`, `MonitorMap.cs`, `RecordDialog.cs`, `AppPicker.cs`, `PresetDialog.cs`, `ConfirmDisplay.cs`.
+- `src/Tests/`: `SelfTests.cs`(실행기)와 영역별 검사 파일, `SystemTests.cs`(실제 Windows 검사).
 
 ## 설명서
 
@@ -41,7 +47,7 @@ $p = Start-Process .\dist\MonitorLock.exe -ArgumentList '--self-test --data-dir 
 $p.ExitCode
 ```
 
-`--system-test`는 실제 커서 제한, 각 모니터 단독 출력, 비활성 화면 활성화, 확장/복원, 즐겨찾기 재적용과 주 모니터 변경, 강제 종료 watchdog을 검사합니다. 실제 화면이 잠시 변경됩니다. 새 테스트 폴더를 지정하고 평상시 작업이 없는 상태에서 실행하세요. 마지막에 원래 화면 구성으로 복구합니다. 결과는 지정한 폴더의 `system-test.txt`에 기록됩니다.
+`--system-test`는 실제 커서 제한, SendInput 실제 마우스 입력으로 진입 금지 경계, 각 모니터 단독 출력, 비활성 화면 활성화, 확장/복원, 즐겨찾기 재적용과 주 모니터 변경, 강제 종료 watchdog을 검사합니다. 진입 금지 검사는 커서가 금지 화면에 들어가면 즉시 실패하고, 실행 중 누가 실제 마우스를 움직여 정확한 멈춤 위치만 어긋난 경우는 최대 3번 다시 시도합니다. 실제 화면이 잠시 변경됩니다. 새 테스트 폴더를 지정하고 평상시 작업이 없는 상태에서 실행하세요. 마지막에 원래 화면 구성으로 복구합니다. 결과는 지정한 폴더의 `system-test.txt`에 기록됩니다.
 
 `--diagnose --data-dir <폴더>`는 모니터와 OS 상태를 `diagnostics.txt`에 저장합니다.
 
@@ -69,9 +75,13 @@ $p.ExitCode
 
 화면 구성 즐겨찾기는 모니터를 장치 경로(`MonitorInfo.Id`)로 저장하고, 적용할 때 현재 어댑터 LUID·target id(`Key`)로 찾습니다. 좌표는 주 모니터가 (0,0)이 되도록 저장합니다. `Displays.ApplyLayout`은 두 단계입니다. 먼저 고른 모니터만 켜고(켜져 있던 경로는 소스와 모드를 유지, 새로 켜는 경로는 Windows가 모드를 정함), 다시 조회해 저장한 위치를 지정합니다. 위치가 거부되면 실제 크기로 나란히 놓는 `PresetLayout.Compact`로 다시 시도합니다. 해상도와 주사율은 바꾸지 않습니다.
 
+진입 금지는 마우스 훅(WH_MOUSE_LL)의 이동 메시지에서 `Barrier.Resolve`로 다음 위치를 정합니다. 금지 화면으로 들어가는 이동은 막고(`SetCursorPos`로 경계까지만 이동) 비스듬한 이동은 경계를 따라 남깁니다. 잠금 중(MonitorLock이나 게임이 커서를 가둔 상태)에는 끼어들지 않습니다. 다녀오기 대상 화면은 다녀오는 동안 금지에서 빠집니다. 훅이 보지 못한 이동(다른 프로그램의 커서 이동)은 60ms 정책 타이머가 가장 가까운 허용 화면으로 돌려놓습니다.
+
+여러 번 다시 그리는 목록(단축키·게임·즐겨찾기)은 `ClearRows`로 지웁니다. 공용 ToolTip 등록과 버튼의 ContextMenuStrip을 먼저 해제해야 메모리가 늘지 않습니다.
+
 화면 모드 변경은 `SetDisplayConfig`를 사용하며 적용 전 네이티브 경로와 모드 배열을 XML로 보관합니다. 미확인 상태에서 부모 프로세스가 종료되면 별도 프로세스가 화면을 복구하고 확장된 바탕화면에서 커서 제한도 다시 해제합니다.
 
-설정은 기본적으로 실행 파일 옆 `UserData/`에 저장합니다. 단축키, 모니터 선택, 게임 목록은 유지하지만 활성 잠금 상태는 재시작 시 복원하지 않습니다. `Settings.Version`은 3이며 v1·v2 파일도 없는 항목을 기본값으로 채워 읽습니다. 자동 시작 등록이나 설치 작업은 하지 않습니다.
+설정은 기본적으로 실행 파일 옆 `UserData/`에 저장합니다. 단축키, 모니터 선택, 게임 목록은 유지하지만 활성 잠금 상태는 재시작 시 복원하지 않습니다. `Settings.Version`은 5이며 v1~v4 파일도 없는 항목을 기본값으로 채워 읽습니다. 자동 시작 등록이나 설치 작업은 하지 않습니다.
 
 ## 참고한 Windows 공식 문서
 

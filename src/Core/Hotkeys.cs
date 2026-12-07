@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Drawing;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Threading;
@@ -26,6 +27,16 @@ namespace MonitorLock {
         public static readonly int[] Emergency={17,18,19};
         const uint WakeMessage=0x8001;
         public bool MouseHookActive { get { return mouseHook!=IntPtr.Zero; } }
+        // No-entry monitors (v5). Replaced as whole arrays so the hook thread always reads a consistent pair.
+        sealed class Walls { public Rectangle[] Blocked, Allowed; }
+        volatile Walls walls=new Walls {Blocked=new Rectangle[0],Allowed=new Rectangle[0]};
+        public bool BarriersActive { get { return walls.Blocked.Length>0; } }
+        public void SetBarriers(IList<Rectangle> blocked,IList<Rectangle> allowed) {
+            var next=new Walls {Blocked=blocked==null||allowed==null||allowed.Count==0?new Rectangle[0]:blocked.ToArray(),Allowed=allowed==null?new Rectangle[0]:allowed.ToArray()};
+            var current=walls;
+            if(current.Blocked.SequenceEqual(next.Blocked) && current.Allowed.SequenceEqual(next.Allowed)) return;
+            walls=next; RefreshMouseNeed(true);
+        }
         public bool Active { get { return keyboardHook!=IntPtr.Zero; } }
         // Win32 error of the last failed keyboard hook installation, 0 when it worked.
         public int LastError { get; private set; }
@@ -102,9 +113,9 @@ namespace MonitorLock {
                 foreach(int k in raw.Where(k=>!suppressed.Contains(k)).ToArray()) if((Native.GetAsyncKeyState(k)&0x8000)==0) Feed(k,false);
             }
         }
-        // The mouse hook sees every mouse movement, so it is only installed while a mouse button is bound or being recorded.
+        // The mouse hook sees every mouse movement, so it is only installed while a mouse button is bound, being recorded, or a monitor is blocked.
         void RefreshMouseNeed(bool wake) {
-            lock(sync) mouseWanted=capturing || Bindings.Any(b=>b.Keys!=null && b.Keys.Any(IsMouse));
+            lock(sync) mouseWanted=capturing || walls.Blocked.Length>0 || Bindings.Any(b=>b.Keys!=null && b.Keys.Any(IsMouse));
             if(wake && threadId!=0) Native.PostThreadMessage(threadId,WakeMessage,IntPtr.Zero,IntPtr.Zero);
         }
         void UpdateMouseHook() {
@@ -127,7 +138,22 @@ namespace MonitorLock {
         IntPtr MouseCallback(int code,IntPtr wp,IntPtr lp) {
             if(code<0) return Native.CallNextHookEx(mouseHook,code,wp,lp);
             int msg=wp.ToInt32();
-            // Movement and wheel pass straight through: only middle (0x207/0x208) and side buttons (0x20B/0x20C) are inspected.
+            if(msg==0x200) {
+                var w=walls;
+                if(w.Blocked.Length>0) {
+                    try {
+                        var data=(Native.MouseData)Marshal.PtrToStructure(lp,typeof(Native.MouseData));
+                        Native.Point now; Native.GetCursorPos(out now);
+                        var to=new Point(data.Pt.X,data.Pt.Y); var from=new Point(now.X,now.Y);
+                        if(!ClippedAway(w.Blocked)) {
+                            var go=Barrier.Resolve(from,to,w.Blocked,w.Allowed);
+                            if(go!=to) { if(go!=from) Native.SetCursorPos(go.X,go.Y); return new IntPtr(1); }
+                        }
+                    } catch(Exception e) { Storage.Log("Barrier: "+e); }
+                }
+                return Native.CallNextHookEx(mouseHook,code,wp,lp);
+            }
+            // Wheel passes straight through: only middle (0x207/0x208) and side buttons (0x20B/0x20C) are inspected.
             if(msg==0x207 || msg==0x208 || msg==0x20B || msg==0x20C) {
                 try {
                     int key=4;
@@ -139,6 +165,13 @@ namespace MonitorLock {
                 } catch(Exception e) { Storage.Log("Mouse: "+e); }
             }
             return Native.CallNextHookEx(mouseHook,code,wp,lp);
+        }
+        // A program (MonitorLock's own lock or a game) already confines the cursor away from every blocked screen:
+        // then the hook stays out of the way, so the game keeps receiving all movement.
+        static bool ClippedAway(Rectangle[] blocked) {
+            Native.Rect r; if(!Native.GetClipCursor(out r)) return false;
+            var clip=Rectangle.FromLTRB(r.Left,r.Top,r.Right,r.Bottom);
+            return !blocked.Any(b=>b.IntersectsWith(clip));
         }
         // Separate from the native callback so matching can be exercised without sending system input.
         public bool Feed(int key,bool down) {

@@ -44,6 +44,9 @@ namespace MonitorLock {
         [StructLayout(LayoutKind.Sequential)] public struct Point { public int X, Y; }
         [StructLayout(LayoutKind.Sequential)] public struct KeyboardData { public uint Vk, Scan, Flags, Time; public UIntPtr Extra; }
         [StructLayout(LayoutKind.Sequential)] public struct MouseData { public Point Pt; public uint Data, Flags, Time; public UIntPtr Extra; }
+        // SendInput is only used by the system test to move the real cursor through the mouse hook.
+        [StructLayout(LayoutKind.Sequential)] public struct MouseInput { public int Dx, Dy; public uint Data, Flags, Time; public IntPtr Extra; }
+        [StructLayout(LayoutKind.Sequential)] public struct Input { public uint Type; public MouseInput Mouse; }
         [StructLayout(LayoutKind.Sequential)] public struct Msg { public IntPtr Hwnd; public uint Message; public IntPtr WParam, LParam; public uint Time; public Point Pt; public uint Private; }
         public delegate IntPtr HookProc(int code, IntPtr wp, IntPtr lp);
         public delegate bool EnumWindowsProc(IntPtr window, IntPtr lp);
@@ -81,6 +84,7 @@ namespace MonitorLock {
         [DllImport("user32.dll", SetLastError=true)] public static extern bool ClipCursor(ref Rect rect);
         [DllImport("user32.dll", EntryPoint="ClipCursor", SetLastError=true)] public static extern bool ReleaseCursor(IntPtr none);
         [DllImport("user32.dll")] public static extern bool GetClipCursor(out Rect rect);
+        [DllImport("user32.dll", SetLastError=true)] public static extern uint SendInput(uint count, Input[] inputs, int size);
         [DllImport("user32.dll")] public static extern bool GetCursorPos(out Point point);
         [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
         [DllImport("user32.dll", SetLastError=true)] public static extern IntPtr SetWindowsHookEx(int id, HookProc proc, IntPtr module, uint thread);

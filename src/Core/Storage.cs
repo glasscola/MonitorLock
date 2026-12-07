@@ -12,7 +12,7 @@ namespace MonitorLock {
         public Binding(string action, params int[] keys) { Action=action; Keys=keys; }
     }
     public class Settings {
-        public const int CurrentVersion = 3;
+        public const int CurrentVersion = 5;
         // Older files miss newer elements and load with the defaults below.
         public int Version = CurrentVersion;
         public string Selected = "";
@@ -24,6 +24,8 @@ namespace MonitorLock {
         public List<Alias> Aliases = new List<Alias>();
         public List<GameRule> Games = new List<GameRule>();
         public List<DisplayPreset> Presets = new List<DisplayPreset>();
+        // Device paths of no-entry monitors (v5).
+        public List<string> Blocked = new List<string>();
         public static Settings Defaults() {
             var s=new Settings();
             s.Bindings.Add(new Binding("toggle", 17, 18, 76));
@@ -32,6 +34,7 @@ namespace MonitorLock {
             s.Bindings.Add(new Binding("extend", 17, 18, 69));
             s.Bindings.Add(new Binding("temporary"));
             s.Bindings.Add(new Binding("trip"));
+            s.Bindings.Add(new Binding("block"));
             return s;
         }
     }
