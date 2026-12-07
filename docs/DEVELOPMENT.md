@@ -23,6 +23,14 @@ Windows PowerShell에서 실행합니다. Windows에 포함된 .NET Framework C#
 - `src/Storage.cs`: 원자적 XML 설정 저장과 로컬 진단 로그.
 - `src/SelfTests.cs`: 로직 검사와 실제 Windows 시스템 통합 검사.
 
+## 설명서
+
+`docs/guide/MonitorLock-Guide.html`이 PDF 설명서의 원본입니다. 캡처는 `docs/screenshots/`를 씁니다. Edge로 PDF를 다시 만듭니다.
+
+```powershell
+& "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe" --headless=new --no-pdf-header-footer --print-to-pdf="$PWD\docs\MonitorLock-Guide.pdf" "$PWD\docs\guide\MonitorLock-Guide.html"
+```
+
 ## 검사
 
 기본 검사는 모니터 정보를 읽지만 화면 구성과 커서 잠금을 변경하지 않습니다.

@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>MonitorLock v2 사용 설명서</title>
+<!-- Render: msedge --headless --no-pdf-header-footer --print-to-pdf=docs/MonitorLock-Guide.pdf docs/guide/MonitorLock-Guide.html -->
+<style>
+  @page { size: A4; margin: 0; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body { font-family: "Noto Sans KR", "Malgun Gothic", sans-serif; color: #1c2533; background: #f7f8fa; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .page { width: 210mm; height: 297mm; padding: 15mm 17mm 0 17mm; position: relative; overflow: hidden; page-break-after: always; background: #f7f8fa; }
+  .page:last-child { page-break-after: auto; }
+  .kicker { font-size: 9.5pt; font-weight: 700; color: #0f8a6e; letter-spacing: .03em; }
+  h1 { font-size: 27pt; margin: 6mm 0 1.5mm; color: #15202f; letter-spacing: -.01em; }
+  h1 .num { margin-right: 4mm; }
+  .lead { font-size: 9.5pt; color: #6b7686; margin: 0 0 7mm; }
+  h2 { font-size: 16pt; color: #15202f; margin: 6mm 0 2.5mm; }
+  h3 { font-size: 12.5pt; color: #15202f; margin: 5mm 0 2mm; }
+  p, li { font-size: 10.5pt; line-height: 1.7; margin: 0 0 2.5mm; }
+  .step { font-size: 10.5pt; line-height: 1.7; margin: 0 0 2.2mm; }
+  .step b.n { margin-right: 1.5mm; }
+  figure { margin: 3mm 0 2mm; text-align: center; }
+  figure img { max-width: 100%; border: 1.5mm solid #e3e7ee; border-radius: 1.2mm; background: #e3e7ee; }
+  figure.strip img { border-width: .8mm; }
+  figcaption { font-size: 8.8pt; color: #6b7686; text-align: left; margin-top: 1.5mm; }
+  .note { background: #e7f4ef; border-left: 1.3mm solid #0f8a6e; border-radius: 0 2.5mm 2.5mm 0; padding: 3mm 5mm; margin: 4mm 0; font-size: 10.5pt; line-height: 1.65; }
+  .note b { color: #15202f; }
+  table { width: 100%; border-collapse: collapse; margin: 3mm 0 4mm; font-size: 9.8pt; }
+  th { background: #13202f; color: #fff; text-align: left; padding: 2.8mm 4mm; font-weight: 700; }
+  td { padding: 2.6mm 4mm; vertical-align: top; line-height: 1.55; background: #fff; }
+  tr:nth-child(even) td { background: #eef1f5; }
+  .two { display: flex; gap: 5mm; align-items: flex-start; }
+  .two > * { flex: 1; }
+  .small { font-size: 8.8pt; color: #6b7686; line-height: 1.6; }
+  .tag { display: inline-block; background: #0f8a6e; color: #fff; font-size: 8pt; font-weight: 700; border-radius: 1mm; padding: .3mm 1.8mm; margin-left: 2mm; vertical-align: middle; }
+  footer { position: absolute; left: 17mm; right: 17mm; bottom: 10mm; border-top: .3mm solid #d9dee6; padding-top: 3mm; font-size: 8.5pt; color: #6b7686; display: flex; justify-content: space-between; }
+  footer b { color: #5a6577; }
+  .cover h1 { font-size: 34pt; margin-top: 8mm; }
+  .cover .hero { font-size: 20pt; font-weight: 800; line-height: 1.45; margin: 9mm 0 4mm; color: #15202f; }
+  .new { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; margin: 4mm 0; }
+  .new div { background: #fff; border: .3mm solid #dfe4eb; border-radius: 2.5mm; padding: 3.5mm 4.5mm; font-size: 9.8pt; line-height: 1.6; }
+  .new div b { display: block; color: #0f8a6e; font-size: 10.5pt; margin-bottom: 1mm; }
+</style>
+</head>
+<body>
+
+<section class="page cover">
+  <div class="kicker">MONITORLOCK / USER GUIDE / v2.0.0</div>
+  <h1>MonitorLock</h1>
+  <p class="lead">실제 실행 화면으로 보는 마우스 잠금 · 게임별 자동 잠금 · 보조 화면 다녀오기 · 단축키 설정</p>
+  <div class="hero">게임 중 마우스,<br>원하는 화면 안에.</div>
+  <p>게임은 1번 화면에서, 영상과 채팅은 2번 화면에서. 화면은 그대로 사용하면서 마우스만 선택한 모니터에 머물게 하는 Windows 프로그램입니다.</p>
+  <figure><img src="../screenshots/01-main.png" style="max-height:112mm"><figcaption>v2 메인 화면. 모니터 2대 환경(2560×1440 150% + 1920×1080)에서 촬영했습니다.</figcaption></figure>
+  <div class="new">
+    <div><b>v2 · 게임별 자동 잠금</b>등록한 게임 창이 앞에 있을 때만 잠그고, 나가면 풀었다가 돌아오면 다시 잠급니다.</div>
+    <div><b>v2 · 보조 화면 다녀오기</b>마우스 옆 버튼 한 번으로 디스코드 화면에 갔다가, 다시 누르면 게임의 원래 위치로 돌아옵니다.</div>
+  </div>
+  <footer><span>glasscola · Windows 10 / 11 · 2026.12.07</span><b>01</b></footer>
+</section>
+
+<section class="page">
+  <div class="kicker">MONITORLOCK / USER GUIDE / v2.0.0</div>
+  <h1><span class="num">01</span>처음 실행하기</h1>
+  <p class="lead">압축을 풀고 실행한 뒤, 실제 화면 번호부터 확인하세요.</p>
+  <p class="step"><b class="n">01</b>GitHub Releases에서 <b>MonitorLock.zip</b>을 내려받고 압축을 풉니다. v1 폴더에 덮어쓰면 설정이 그대로 유지됩니다.</p>
+  <p class="step"><b class="n">02</b><b>MonitorLock.exe</b>를 실행합니다. .config와 .ico 파일은 실행 파일 옆에 둡니다. CMD 창은 열리지 않습니다.</p>
+  <p class="step"><b class="n">03</b>배치도 또는 <b>대상 모니터</b>에서 화면을 선택합니다. <b>번호 식별</b>을 누르면 각 화면에 번호가 잠깐 표시됩니다.</p>
+  <figure><img src="../screenshots/01-main.png" style="max-height:125mm"><figcaption>위부터: 현재 잠금 상태 / 모니터 배치와 대상 / 화면 출력 전환 / 보조 화면 다녀오기</figcaption></figure>
+  <table>
+    <tr><th style="width:28%">탭</th><th>하는 일</th></tr>
+    <tr><td>컨트롤</td><td>수동 잠금, 화면 출력 전환, 보조 화면 다녀오기 설정</td></tr>
+    <tr><td>게임 자동 잠금 <span class="tag">v2</span></td><td>자동으로 잠글 게임 등록과 게임별 잠글 화면 지정</td></tr>
+    <tr><td>단축키 · 설정</td><td>기능별 단축키, 모니터 별명, 트레이·알림 설정</td></tr>
+  </table>
+  <footer><span>glasscola · Windows 10 / 11 · 2026.12.07</span><b>02</b></footer>
+</section>
+
+<section class="page">
+  <div class="kicker">MONITORLOCK / USER GUIDE / v2.0.0</div>
+  <h1><span class="num">02</span>마우스를 한 화면에 잠그기</h1>
+  <p class="lead">보조 화면은 계속 켜두고, 마우스의 이동 범위만 제한합니다.</p>
+  <figure class="strip"><img src="../screenshots/08-lock-detail.png"><figcaption>"1번 모니터에 수동 잠금 중" 상태 문구와 "잠금 해제" 버튼을 확인하세요.</figcaption></figure>
+  <figure><img src="../screenshots/02-locked.png" style="max-height:105mm"><figcaption>배치도에도 "1 · 잠금" 표시가 함께 나타납니다.</figcaption></figure>
+  <p class="step"><b class="n">01</b>대상을 선택하고 <b>마우스 잠금</b>을 누릅니다. 위·아래·좌·우 어느 방향으로도 선택한 화면을 벗어나지 못하게 제한합니다.</p>
+  <p class="step"><b class="n">02</b><b>Alt+Tab으로 다른 창을 사용해도 유지</b>됩니다. 직접 켠 수동 잠금은 창을 전환해도 풀리지 않습니다.</p>
+  <p class="step"><b class="n">03</b>버튼, 잠금 토글 단축키 또는 해제 전용 단축키로 풉니다. 기본 해제 키는 <b>Ctrl + Alt + U</b>입니다.</p>
+  <div class="note">게임할 때마다 잠그고 푸는 게 번거롭다면 다음 쪽의 <b>게임별 자동 잠금</b>을 사용하세요. "현재 마우스가 있는 모니터 잠금"(<b>Ctrl + Alt + C</b>)은 커서가 있는 화면을 바로 잠급니다.</div>
+  <footer><span>glasscola · Windows 10 / 11 · 2026.12.07</span><b>03</b></footer>
+</section>
+
+<section class="page">
+  <div class="kicker">MONITORLOCK / USER GUIDE / v2.0.0</div>
+  <h1><span class="num">03</span>게임별 자동 잠금 <span class="tag">v2</span></h1>
+  <p class="lead">게임에 들어가면 잠그고, 나가면 풀고, 돌아오면 다시 잠급니다.</p>
+  <figure><img src="../screenshots/11-game-autolock.png" style="max-height:100mm"><figcaption>"게임 자동 잠금" 탭. 예시 화면의 게임 이름은 촬영용 예시입니다.</figcaption></figure>
+  <p class="step"><b class="n">01</b>게임을 먼저 실행한 뒤 <b>게임 자동 잠금</b> 탭을 엽니다.</p>
+  <p class="step"><b class="n">02</b><b>+ 실행 중인 프로그램에서 추가</b>를 누르고 게임을 고릅니다. 실행 파일을 알고 있다면 <b>exe 파일 직접 찾기</b>도 됩니다.</p>
+  <p class="step"><b class="n">03</b>끝입니다. 게임 창이 앞에 오면 잠기고, 다른 창으로 나가면 풀립니다.</p>
+  <div class="two">
+    <figure><img src="../screenshots/13-app-picker.png" style="max-height:62mm"><figcaption>최근에 사용한 창이 위에 표시되고, 이미 등록한 프로그램은 빠집니다.</figcaption></figure>
+    <div>
+      <h3>더 빠르게 등록하기</h3>
+      <p>"최근 사용한 프로그램" 줄의 <b>이 프로그램 추가</b>를 누르거나, 트레이 아이콘 우클릭 메뉴의 <b>자동 잠금에 추가</b>를 고르면 방금 사용한 프로그램이 바로 등록됩니다.</p>
+      <p class="small">게임은 실행 파일 이름(예: eldenring.exe)으로 구분합니다. 게임을 업데이트해 설치 폴더가 바뀌어도 그대로 동작합니다.</p>
+    </div>
+  </div>
+  <footer><span>glasscola · Windows 10 / 11 · 2026.12.07</span><b>04</b></footer>
+</section>
+
+<section class="page">
+  <div class="kicker">MONITORLOCK / USER GUIDE / v2.0.0</div>
+  <h1><span class="num">04</span>자동 잠금 다루기 <span class="tag">v2</span></h1>
+  <p class="lead">게임마다 잠글 화면을 정하고, 잠시 끄거나 다시 켭니다.</p>
+  <figure class="strip"><img src="../screenshots/12-game-rows.png"><figcaption>게임마다 잠글 화면, 켜기/끄기, 삭제를 따로 설정합니다.</figcaption></figure>
+  <table>
+    <tr><th style="width:32%">잠글 화면</th><th>동작</th></tr>
+    <tr><td>게임 창이 있는 모니터 (기본)</td><td>게임 창이 가장 많이 걸쳐 있는 모니터에 잠급니다. 게임을 어느 화면에 띄우든 맞춰 따라갑니다.</td></tr>
+    <tr><td>1번 · 2번 …</td><td>항상 지정한 모니터에 잠급니다. 그 모니터가 꺼져 있으면 게임 창이 있는 모니터를 씁니다.</td></tr>
+  </table>
+  <figure class="strip"><img src="../screenshots/15-auto-detail.png"><figcaption>자동 잠금 중에는 게임 이름과 잠근 화면이 상태에 표시됩니다.</figcaption></figure>
+  <h3>잠시 끄고 다시 켜기</h3>
+  <table>
+    <tr><th style="width:32%">게임 안에서 누르는 키</th><th>결과</th></tr>
+    <tr><td>잠금 해제 전용 (Ctrl + Alt + U)</td><td>그 게임을 실행하는 동안 자동 잠금을 <b>일시 중지</b>합니다. Alt+Tab으로 오가도 다시 잠기지 않습니다.</td></tr>
+    <tr><td>잠금 / 해제 (Ctrl + Alt + L)</td><td>자동 잠금 중이면 일시 중지, 일시 중지 중이면 다시 켭니다.</td></tr>
+    <tr><td>긴급 해제 (Ctrl + Alt + Pause)</td><td>모든 잠금을 풀고 지금 게임의 자동 잠금을 일시 중지합니다.</td></tr>
+  </table>
+  <div class="note"><b>수동 잠금이 우선합니다.</b> 직접 켠 수동 잠금이 있으면 자동 잠금보다 먼저 적용되고, 수동 잠금은 Alt+Tab 후에도 유지됩니다. 게임을 껐다 다시 켜면 일시 중지는 풀립니다.</div>
+  <footer><span>glasscola · Windows 10 / 11 · 2026.12.07</span><b>05</b></footer>
+</section>
+
+<section class="page">
+  <div class="kicker">MONITORLOCK / USER GUIDE / v2.0.0</div>
+  <h1><span class="num">05</span>보조 화면 다녀오기 <span class="tag">v2</span></h1>
+  <p class="lead">디스코드 답장, 공략 확인. 버튼 한 번으로 갔다가 버튼 한 번으로 돌아옵니다.</p>
+  <figure class="strip"><img src="../screenshots/16-trip-card.png"><figcaption>컨트롤 탭의 "보조 화면 다녀오기" 카드. 갈 화면, 키, 포커스 전환을 정합니다.</figcaption></figure>
+  <p class="step"><b class="n">01</b><b>변경</b>을 누르고 키나 마우스 옆 버튼을 누른 뒤 저장합니다. 처음에는 키가 비어 있습니다.</p>
+  <p class="step"><b class="n">02</b><b>갈 화면</b>을 디스코드를 띄운 모니터로 정합니다. "자동"이면 커서가 없는 다른 화면으로 갑니다.</p>
+  <p class="step"><b class="n">03</b>게임 중 키를 누르면 커서가 보조 화면으로 가고 <b>그 화면의 창이 바로 활성화</b>됩니다. 바로 타이핑할 수 있습니다.</p>
+  <p class="step"><b class="n">04</b>다시 누르면 <b>게임 창의 원래 위치</b>로 돌아가 게임 창을 활성화하고 잠금을 복원합니다.</p>
+  <div class="two">
+    <figure><img src="../screenshots/18-record-mouse.png" style="max-height:52mm"><figcaption>마우스 옆 버튼을 녹화한 화면</figcaption></figure>
+    <figure class="strip"><img src="../screenshots/17-trip-detail.png"><figcaption>다녀오는 동안의 상태 표시</figcaption></figure>
+  </div>
+  <table>
+    <tr><th style="width:32%">이럴 때</th><th>이 기능</th></tr>
+    <tr><td>채팅을 잠깐 볼 때</td><td>누르는 동안 잠시 이동 허용 — 키를 누르는 동안만 풀립니다.</td></tr>
+    <tr><td>답장을 쓰거나 공략을 넘길 때</td><td>보조 화면 다녀오기 — 손을 떼도 보조 화면에 머물고, 다시 누르면 돌아옵니다.</td></tr>
+  </table>
+  <p class="small">보조 화면에서 마지막으로 있던 위치를 기억해 다음에는 그 자리로 갑니다. Alt+Tab이나 클릭으로 게임에 돌아와도 다녀오기가 끝나고 잠금이 복원됩니다. "창 포커스도 함께 전환"을 끄면 커서만 이동합니다.</p>
+  <footer><span>glasscola · Windows 10 / 11 · 2026.12.07</span><b>06</b></footer>
+</section>
+
+<section class="page">
+  <div class="kicker">MONITORLOCK / USER GUIDE / v2.0.0</div>
+  <h1><span class="num">06</span>화면 출력 전환하기</h1>
+  <p class="lead">모니터 화면을 줄이는 기능과 마우스 잠금은 서로 다릅니다.</p>
+  <figure class="strip"><img src="../screenshots/07-output-detail.png"><figcaption>메인 화면의 화면 출력 버튼들. 출력 변경 시 기존 마우스 잠금은 해제됩니다.</figcaption></figure>
+  <table>
+    <tr><th style="width:36%">기능</th><th>동작</th></tr>
+    <tr><td>선택한 모니터에만 표시</td><td>선택한 화면만 출력하고 나머지 화면의 출력을 해제합니다. Windows 디스플레이 설정의 단독 표시와 같은 목적입니다.</td></tr>
+    <tr><td>모든 모니터 사용 (확장)</td><td>연결된 모니터를 확장 모드로 사용합니다. 기본 단축키는 Ctrl + Alt + E입니다.</td></tr>
+    <tr><td>이전 화면 구성 복원</td><td>마지막으로 확인한 화면 변경 직전의 구성을 복원합니다. 복원할 구성이 저장되어 있어야 합니다.</td></tr>
+  </table>
+  <h2>적용 후 15초 안에 확인</h2>
+  <p>화면 구성을 바꾸면 유지 여부를 묻는 확인창이 나타납니다. 정상적으로 보이면 "유지"를 누릅니다. 확인하지 않거나 "되돌리기"를 누르면 이전 구성으로 돌아갑니다.</p>
+  <div class="note">다른 화면이 꺼진 것처럼 보여도 <b>모니터의 물리 전원 버튼을 끄는 기능은 아닙니다.</b> 화면 신호가 없어지면 모니터 기종에 따라 대기 상태가 될 수 있습니다.</div>
+  <h2>예시: 게임만 한 화면으로 사용</h2>
+  <p>대상 모니터에서 1번을 선택 → "선택한 모니터에만 표시" → 화면을 확인하고 유지. 다시 여러 화면을 쓰려면 "모든 모니터 사용 (확장)"을 선택합니다.</p>
+  <footer><span>glasscola · Windows 10 / 11 · 2026.12.07</span><b>07</b></footer>
+</section>
+
+<section class="page">
+  <div class="kicker">MONITORLOCK / USER GUIDE / v2.0.0</div>
+  <h1><span class="num">07</span>기본 단축키 알아보기</h1>
+  <p class="lead">각 기능을 따로 지정하고, 프로그램 창이 뒤에 있어도 사용합니다.</p>
+  <table>
+    <tr><th style="width:36%">기본 조합</th><th>기능</th></tr>
+    <tr><td>Ctrl + Alt + L</td><td>선택한 모니터 잠금 / 해제 (자동 잠금 중이면 일시 중지·재개)</td></tr>
+    <tr><td>Ctrl + Alt + U</td><td>잠금 해제 전용</td></tr>
+    <tr><td>Ctrl + Alt + C</td><td>현재 마우스가 있는 모니터 잠금</td></tr>
+    <tr><td>Ctrl + Alt + E</td><td>모든 모니터 확장</td></tr>
+    <tr><td>Ctrl + Alt + Pause</td><td>긴급 잠금 해제 - 변경할 수 없는 고정 조합</td></tr>
+  </table>
+  <figure class="strip"><img src="../screenshots/09-hotkey-list-detail.png" style="max-height:88mm"><figcaption>단축키 · 설정 탭의 실제 목록. 이 예시는 다녀오기 키로 "마우스 앞으로 버튼"을 등록한 상태입니다.</figcaption></figure>
+  <h3>추가로 지정할 수 있는 기능</h3>
+  <p>"보조 화면 다녀오기", "누르는 동안 잠시 이동 허용", "선택한 모니터에만 표시", "이전 화면 구성 복원", "N번에만 표시", "N번 모니터 잠금"도 각각 지정할 수 있습니다. 목록은 마우스 잠금 · 보조 화면 · 화면 출력 · 모니터별로 나뉘어 있습니다.</p>
+  <footer><span>glasscola · Windows 10 / 11 · 2026.12.07</span><b>08</b></footer>
+</section>
+
+<section class="page">
+  <div class="kicker">MONITORLOCK / USER GUIDE / v2.0.0</div>
+  <h1><span class="num">08</span>나만의 조합 등록하기</h1>
+  <p class="lead">키나 마우스 버튼 하나, 또는 두세 개를 동시에 누르는 조합을 지원합니다.</p>
+  <figure><img src="../screenshots/06-record-hotkey.png" style="max-height:62mm"><figcaption>실제 등록 화면의 F9 + A 입력 예시.</figcaption></figure>
+  <p class="step"><b class="n">01</b><b>단축키 · 설정</b> 탭에서 바꿀 기능의 <b>변경</b>을 누릅니다.</p>
+  <p class="step"><b class="n">02</b>원하는 키를 <b>동시에 누른 뒤 모두 뗍니다.</b> 화면에 인식된 조합이 표시됩니다.</p>
+  <p class="step"><b class="n">03</b>표시된 조합을 확인하고 <b>저장</b>합니다. 없애려면 기능 옆 <b>해제</b>를 누릅니다.</p>
+  <table>
+    <tr><th style="width:50%">등록 예</th><th>입력 방식</th></tr>
+    <tr><td>F8</td><td>키 1개</td></tr>
+    <tr><td>F9 + A</td><td>키 2개 동시 누름</td></tr>
+    <tr><td>F9 + A + S 또는 Ctrl + Shift + L</td><td>키 3개 동시 누름</td></tr>
+    <tr><td>마우스 앞으로 버튼 · 마우스 휠 버튼 <span class="tag">v2</span></td><td>마우스 버튼 단독 또는 키와 함께</td></tr>
+  </table>
+  <div class="note"><b>F9와 F9 + A처럼 포함 관계인 조합은 함께 등록할 수 없습니다.</b> Windows 시스템 조합과 긴급 해제와 겹치는 조합도 제한됩니다. <b>등록한 마우스 버튼은 다른 프로그램에 전달되지 않습니다</b>(예: 브라우저의 뒤로/앞으로). 문자·이동·공격 키와 겹치지 않는 조합을 권장합니다.</div>
+  <footer><span>glasscola · Windows 10 / 11 · 2026.12.07</span><b>09</b></footer>
+</section>
+
+<section class="page">
+  <div class="kicker">MONITORLOCK / USER GUIDE / v2.0.0</div>
+  <h1><span class="num">09</span>모니터별 설정과 트레이</h1>
+  <p class="lead">3대 이상 연결 시에도 연결된 모니터를 기준으로 항목이 만들어집니다.</p>
+  <figure class="strip"><img src="../screenshots/05-monitor-shortcuts.png" style="max-height:48mm"><figcaption>실제 2대 환경. 화면별 단독 표시와 잠금을 각각 설정할 수 있습니다.</figcaption></figure>
+  <p>모니터 3대가 연결되어 인식되면 <b>"3번에만 표시"</b>와 <b>"3번 모니터 잠금"</b> 항목이 추가됩니다. 이 문서의 캡처는 2대 환경이며 3대 화면을 재현한 이미지는 넣지 않았습니다.</p>
+  <div class="two">
+    <figure class="strip"><img src="../screenshots/10-tray-settings-detail.png"><figcaption>설정 탭 아래: 긴급 해제 안내, 별명, 닫기 동작, 알림</figcaption></figure>
+    <figure><img src="../screenshots/19-tray-menu.png" style="max-height:46mm"><figcaption>트레이 우클릭 메뉴. 방금 사용한 프로그램을 자동 잠금에 추가할 수 있습니다.</figcaption></figure>
+  </div>
+  <p class="step"><b class="n">01</b><b>별명:</b> 대상을 선택한 뒤 "게임용", "보조용" 같은 이름을 입력하고 저장합니다.</p>
+  <p class="step"><b class="n">02</b><b>최소화와 닫기:</b> 기본적으로 트레이에서 계속 작동합니다. 닫기(X)의 동작은 설정에서 바꿀 수 있습니다.</p>
+  <p class="step"><b class="n">03</b><b>다시 열기 / 완전 종료:</b> 트레이 아이콘 더블클릭으로 열고, 우클릭 메뉴의 "완전히 종료"로 끝냅니다.</p>
+  <p class="small">비활성 화면의 번호는 연결 상태에 따라 Windows 설정과 다를 수 있습니다. 화면 이름과 "번호 식별"로 확인하세요.</p>
+  <footer><span>glasscola · Windows 10 / 11 · 2026.12.07</span><b>10</b></footer>
+</section>
+
+<section class="page">
+  <div class="kicker">MONITORLOCK / USER GUIDE / v2.0.0</div>
+  <h1><span class="num">10</span>복구 방법과 자주 묻는 질문</h1>
+  <p class="lead">조작이 막히거나 화면 구성이 바뀌었을 때 확인할 내용입니다.</p>
+  <div class="note"><b>우선 해제: Ctrl + Alt + U</b><br>일반 해제 키를 바꿨거나 기억나지 않으면 고정 긴급 키 <b>Ctrl + Alt + Pause</b>를 사용하세요.</div>
+  <table>
+    <tr><th style="width:36%">상황</th><th>확인 / 동작</th></tr>
+    <tr><td>다른 창에 갔는데 계속 잠겨요</td><td>수동 잠금은 의도된 동작입니다. 창을 오갈 때 풀리길 원하면 게임을 자동 잠금에 등록하세요.</td></tr>
+    <tr><td>게임에 돌아왔는데 안 잠겨요</td><td>자동 잠금이 일시 중지됐는지 상태 문구를 확인하고 잠금 / 해제 키로 다시 켜세요. 게임 목록에서 "자동 잠금 켜짐"인지도 확인합니다.</td></tr>
+    <tr><td>다녀오기 키를 눌러도 반응이 없어요</td><td>키가 등록됐는지, 표시 중인 모니터가 2대 이상인지 확인하세요. 커서가 이미 "갈 화면"에 있으면 이동하지 않습니다.</td></tr>
+    <tr><td>게임에서 키가 먹지 않아요</td><td>관리자 권한으로 실행한 게임이면 MonitorLock도 관리자 권한으로 실행하세요. 자동 잠금은 권한과 관계없이 동작합니다. 모든 게임/안티치트의 호환성은 검증하지 않았습니다.</td></tr>
+    <tr><td>다른 모니터도 계속 보고 싶어요</td><td>"N번에만 표시" 대신 "마우스 잠금"을 사용하세요.</td></tr>
+    <tr><td>설정이 저장되지 않아요</td><td>실행 파일 옆 UserData 폴더에 저장합니다. 쓰기 가능한 폴더에서 실행하세요.</td></tr>
+    <tr><td>프로그램이 종료되면요?</td><td>완전 종료 시 잠금을 해제합니다. 비정상 종료 시 보조 프로세스가 마우스와 미확인 화면 변경을 복구합니다.</td></tr>
+  </table>
+  <p class="small">화면 출력 전환, 잠근 모니터 분리, Windows 잠금 화면에서는 잠금을 해제합니다. 재실행할 때는 단축키, 게임 목록, 선택 설정을 불러오되 수동 잠금은 해제된 상태로 시작합니다.</p>
+  <footer><span>glasscola · Windows 10 / 11 · 2026.12.07</span><b>11</b></footer>
+</section>
+
+<section class="page">
+  <div class="kicker">MONITORLOCK / USER GUIDE / v2.0.0</div>
+  <h1><span class="num">11</span>다운로드 · 지원 환경 · 검증</h1>
+  <p class="lead">블로그에 소개할 때 함께 안내하면 좋은 정보입니다.</p>
+  <h2>다운로드와 소스</h2>
+  <p><b style="color:#0f8a6e">github.com/glasscola/MonitorLock</b><br><span style="color:#0f8a6e">최신 배포: GitHub Releases</span><br>실행 압축 파일, 이 PDF, 소스 압축 파일과 블로그용 캡처 묶음을 배포합니다.</p>
+  <table>
+    <tr><th style="width:28%">항목</th><th>내용</th></tr>
+    <tr><td>대상 환경</td><td>Windows 10 / Windows 11, .NET Framework 4.8 이상</td></tr>
+    <tr><td>실행 방식</td><td>설치 없이 압축 해제 후 EXE 실행. 콘솔 창 없음. v1 설정 그대로 사용.</td></tr>
+    <tr><td>실기 검증</td><td>Windows 11 Pro build 26300 / 64비트 / Odyssey G5 2560×1440 (150%) + LG FULL HD 1920×1080</td></tr>
+    <tr><td>자동 검사</td><td>조합 키, 마우스 버튼, 잠금 우선순위, 게임 판별, 다녀오기 대상, 설정 호환 등 26개 통과</td></tr>
+    <tr><td>시스템 검사</td><td>커서 경계 차단, 각 모니터 단독 표시, 비활성 대상 전환, 확장/복원, 강제 종료 복구 5개 통과</td></tr>
+    <tr><td>실제 앱 확인</td><td>테스트용 게임·채팅 창으로 자동 잠금(진입·이탈·복귀·종료)과 다녀오기(이동·복귀·위치 기억·Alt+Tab 복귀)</td></tr>
+    <tr><td>실기 미검증 범위</td><td>실제 게임과 안티치트, 관리자 권한 게임, Windows 10 기기, 3대 이상 모니터, 모든 그래픽 드라이버 조합</td></tr>
+  </table>
+  <h2>블로그 소개문 예시</h2>
+  <p>MonitorLock은 게임 중 마우스가 보조 모니터로 넘어가는 불편을 줄이기 위한 Windows 프로그램입니다. 등록한 게임에 들어가면 자동으로 마우스를 잠그고 나가면 풀어 주며, 마우스 옆 버튼 한 번으로 디스코드 화면에 다녀올 수 있습니다. 단축키를 직접 지정할 수 있고, 직접 켠 잠금은 창을 전환해도 유지됩니다.</p>
+  <p class="small">문서 버전 v2.0.0 · 작성 2026-12-07<br>화면 출처: MonitorLock v2의 실제 실행 화면. 게임·채팅 창은 촬영용 예시이며, 모니터 모델명은 촬영 환경의 예시입니다.</p>
+  <footer><span>glasscola · Windows 10 / 11 · 2026.12.07</span><b>12</b></footer>
+</section>
+
+</body>
+</html>
