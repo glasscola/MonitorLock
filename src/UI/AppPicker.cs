@@ -26,7 +26,7 @@ namespace MonitorLock {
             add=Theme.Button("추가",true); add.Location=new Point(392,420); add.Enabled=false; add.Click+=delegate { Accept(); }; Controls.Add(add);
             var cancel=Theme.Button("취소",false); cancel.Location=new Point(508,420); cancel.Click+=delegate { DialogResult=DialogResult.Cancel; Close(); }; Controls.Add(cancel);
             CancelButton=cancel;
-            Load+=delegate { float f=DeviceDpi/96f; list.Columns[0].Width=(int)(300*f); list.Columns[1].Width=(int)(270*f); Fill(); };
+            Load+=delegate { float f=Theme.Scale(this); list.Columns[0].Width=(int)(300*f); list.Columns[1].Width=(int)(270*f); Fill(); };
             FormClosed+=delegate { images.Dispose(); };
             Theme.Finish(this);
         }

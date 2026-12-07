@@ -67,7 +67,7 @@ namespace MonitorLock {
             }
             settings.Bindings=accepted;
             foreach(var b in Settings.Defaults().Bindings) if(!settings.Bindings.Any(x=>x.Action==b.Action)) settings.Bindings.Add(new Binding(b.Action));
-            Theme.SetupForm(this); Text="MonitorLock v5 · 모니터와 마우스 제어"; ClientSize=new Size(1000,850); MinimumSize=new Size(850,700); StartPosition=FormStartPosition.CenterScreen;
+            Theme.SetupForm(this); Text="MonitorLock v6 · 모니터와 마우스 제어"; ClientSize=new Size(1000,850); MinimumSize=new Size(850,700); StartPosition=FormStartPosition.CenterScreen;
             BuildUI(); BuildTray();
             hotkeys.SetBindings(settings.Bindings);
             hotkeys.Fired=delegate(string action,bool pressed) { if(!IsDisposed&&IsHandleCreated) BeginInvoke((Action)delegate { if(!IsDisposed) RunAction(action,pressed); }); };

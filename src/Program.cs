@@ -30,8 +30,7 @@ namespace MonitorLock {
                     Recover();
                     var pendingGuard=new ProcessStartInfo(Application.ExecutablePath,"--watch "+Process.GetCurrentProcess().Id+" --data-dir "+Quote(Storage.DirectoryPath)) {UseShellExecute=false,CreateNoWindow=true,WindowStyle=ProcessWindowStyle.Hidden};
                     Process.Start(pendingGuard);
-                    string iconPath=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"MonitorLock.ico");
-                    if(File.Exists(iconPath)) AppIcon=new Icon(iconPath);
+                    AppIcon=LoadIcon();
                     Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
                     Application.ThreadException+=delegate(object sender,ThreadExceptionEventArgs e) { Storage.Log(e.Exception.ToString()); Native.ReleaseCursor(IntPtr.Zero); Storage.Delete("cursor-owner.xml"); Application.Exit(); };
                     AppDomain.CurrentDomain.UnhandledException+=delegate(object sender,UnhandledExceptionEventArgs e) { Native.ReleaseCursor(IntPtr.Zero); Storage.Log(Convert.ToString(e.ExceptionObject)); };
@@ -40,6 +39,15 @@ namespace MonitorLock {
                 }
                 return 0;
             } catch(Exception e) { Native.ReleaseCursor(IntPtr.Zero); Storage.Log(e.ToString()); if(!args.Contains("--self-test")&&!args.Contains("--diagnose")&&!args.Contains("--system-test")&&!args.Contains("--safety-probe")) MessageBox.Show(e.Message,"MonitorLock 시작 오류",MessageBoxButtons.OK,MessageBoxIcon.Error); return 1; }
+        }
+        // v6 ships as a single exe. The icon is a resource inside it; a MonitorLock.ico next to it is only a fallback.
+        static Icon LoadIcon() {
+            try {
+                using(var stream=typeof(Program).Assembly.GetManifestResourceStream("MonitorLock.ico")) if(stream!=null) return new Icon(stream);
+                string path=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"MonitorLock.ico");
+                if(File.Exists(path)) return new Icon(path);
+            } catch(Exception e) { Storage.Log("아이콘을 불러오지 못했습니다: "+e.Message); }
+            return SystemIcons.Application;
         }
         static int Watch(string[] args) {
             try {

@@ -48,7 +48,7 @@ namespace MonitorLock {
             if(presetRow==null || presetRow.Parent==null) return;
             var buttons=presetRow.Controls.OfType<Button>().Where(b=>b.Tag is int).ToList();
             if(buttons.Count==0) return;
-            float scale=presetRow.DeviceDpi/96f;
+            float scale=Theme.Scale(presetRow);
             int fixedWidth=presetRow.Controls.Cast<Control>().Where(c=>!buttons.Contains(c)&&c.Visible).Sum(c=>c.Width+c.Margin.Horizontal);
             int available=presetRow.Parent.ClientSize.Width-presetRow.Left-(int)(16*scale)-fixedWidth-buttons.Sum(b=>b.Margin.Horizontal);
             int share=Math.Max((int)(80*scale),available/buttons.Count);

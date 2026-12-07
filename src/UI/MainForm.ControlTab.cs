@@ -15,7 +15,7 @@ namespace MonitorLock {
             var header=new Panel {Dock=DockStyle.Top,Height=120,Padding=new Padding(26,20,26,12)};
             var title=Theme.Label("MonitorLock",25,Theme.Text); title.Font=Theme.Font(25,FontStyle.Bold); title.Location=new Point(26,15); header.Controls.Add(title);
             var tagline=Theme.Label("게임에 집중하세요. 마우스는 선택한 화면 안에.",10,Theme.Muted); tagline.Location=new Point(29,78); header.Controls.Add(tagline);
-            var version=Theme.Label("WINDOWS 10 / 11   ·   v5",9,Theme.Muted); version.Location=new Point(700,35); header.Controls.Add(version);
+            var version=Theme.Label("WINDOWS 10 / 11   ·   v6",9,Theme.Muted); version.Location=new Point(700,35); header.Controls.Add(version);
             header.Resize+=delegate { version.Left=header.ClientSize.Width-version.Width-26; };
             var tabs=new TabControl {Dock=DockStyle.Fill,Padding=new Point(22,10),Font=Theme.Font(10,FontStyle.Bold)};
             var control=new TabPage("컨트롤") {BackColor=Theme.Background,Padding=new Padding(18)};
@@ -135,8 +135,9 @@ namespace MonitorLock {
             SetText(status,state); SetText(detail,info);
             SetText(toggle,manualId.Length>0?"잠금 해제":"마우스 잠금");
             if(map.Locked!=appliedId) { map.Locked=appliedId; map.Invalidate(); }
-            string blockedKey=String.Join(";",settings.Blocked.ToArray())+(BarriersOn?"":"|off");
-            if(map.BlockedKey!=blockedKey) { map.Blocked=new HashSet<string>(settings.Blocked); map.BlockPaused=!BarriersOn; map.BlockedKey=blockedKey; map.Invalidate(); }
+            string blockNote=blockPaused?"꺼짐":"대기";
+            string blockedKey=String.Join(";",settings.Blocked.ToArray())+(BarriersOn?"":"|"+blockNote);
+            if(map.BlockedKey!=blockedKey) { map.Blocked=new HashSet<string>(settings.Blocked); map.BlockPaused=!BarriersOn; map.BlockNote=blockNote; map.BlockedKey=blockedKey; map.Invalidate(); }
             SetText(blockButton,Selected!=null&&IsBlocked(Selected.Id)?"진입 금지 해제":"진입 금지");
             if(tray!=null) { string tip="MonitorLock · "+short_; if(tip.Length>63) tip=tip.Substring(0,63); if(tray.Text!=tip) tray.Text=tip; }
             SetText(tripKey,tripText);

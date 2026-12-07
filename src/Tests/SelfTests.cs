@@ -17,6 +17,7 @@ namespace MonitorLock {
             GameTests(test);
             PresetTests(test);
             BarrierTests(test);
+            PackagingTests(test);
             results.Add("RESULT: "+(results.Count-failed)+" passed, "+failed+" failed");
             File.WriteAllLines(String.IsNullOrEmpty(reportPath)?Storage.FilePath("self-test.txt"):reportPath,results.ToArray()); return failed==0?0:1;
         }

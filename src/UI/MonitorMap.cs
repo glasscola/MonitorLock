@@ -12,6 +12,8 @@ namespace MonitorLock {
         // No-entry monitors (v5) are drawn with a red frame; BlockPaused draws them dimmed while blocking is off.
         public HashSet<string> Blocked=new HashSet<string>();
         public bool BlockPaused;
+        // Why blocking is not active: "꺼짐" when the user turned it off, "대기" while a lock takes priority.
+        public string BlockNote="꺼짐";
         public string BlockedKey="";
         static readonly Color Stop=Color.FromArgb(240,96,96);
         public Func<MonitorInfo,string> MonitorName;
@@ -37,8 +39,21 @@ namespace MonitorLock {
                 var inner=Rectangle.Inflate(r,-6,-4);
                 using(var f=Theme.Font(m.Active?19:11,FontStyle.Bold)) TextRenderer.DrawText(g,m.Number.ToString()+(m.Id==Locked?"  · 잠금":""),f,new Rectangle(inner.X,inner.Y,inner.Width,Math.Max(24,inner.Height/2)),sel?Theme.Accent:Theme.Text,TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis);
                 // The no-entry mark goes on the small second line, which has room for it at any monitor size.
-                string label=(blocked?(BlockPaused?"진입 금지 꺼짐 · ":"진입 금지 · "):"")+(MonitorName==null?m.Name:MonitorName(m))+(m.Active?"":" · 표시 해제");
-                using(var f=Theme.Font(9,FontStyle.Regular)) TextRenderer.DrawText(g,label,f,new Rectangle(inner.X,inner.Y+inner.Height/2,inner.Width,inner.Height/2),blocked&&!BlockPaused?Stop:Theme.Muted,TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis);
+                string mark=blocked?(BlockPaused?"진입 금지 "+BlockNote:"진입 금지"):"";
+                string name=(MonitorName==null?m.Name:MonitorName(m))+(m.Active?"":" · 표시 해제");
+                var lower=new Rectangle(inner.X,inner.Y+inner.Height/2,inner.Width,inner.Height/2);
+                const TextFormatFlags centered=TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis|TextFormatFlags.SingleLine;
+                using(var f=Theme.Font(9,FontStyle.Regular)) {
+                    Color color=blocked&&!BlockPaused?Stop:Theme.Muted;
+                    string line=mark.Length>0?mark+" · "+name:name;
+                    int lineHeight=TextRenderer.MeasureText(g,"가",f).Height;
+                    if(mark.Length>0 && TextRenderer.MeasureText(g,line,f).Width>lower.Width && lower.Height>=lineHeight*2) {
+                        // Too wide for one line: the mark above, the name below, so neither is cut off.
+                        int top=lower.Y+(lower.Height-lineHeight*2)/2;
+                        TextRenderer.DrawText(g,mark,f,new Rectangle(lower.X,top,lower.Width,lineHeight),color,centered);
+                        TextRenderer.DrawText(g,name,f,new Rectangle(lower.X,top+lineHeight,lower.Width,lineHeight),color,centered);
+                    } else TextRenderer.DrawText(g,line,f,lower,color,centered);
+                }
             }
         }
         protected override void OnMouseDown(MouseEventArgs e) { base.OnMouseDown(e); foreach(var pair in regions) if(pair.Value.Contains(e.Location)) { if(Chosen!=null) Chosen(pair.Key); break; } }

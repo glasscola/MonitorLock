@@ -16,7 +16,15 @@ namespace MonitorLock {
         }
         public static void Finish(Form f) { f.ResumeLayout(false); f.PerformLayout(); }
         // Rows built after the form has scaled need the same DPI factor applied by hand.
-        public static void Fit(Control host,Control child) { float factor=host.DeviceDpi/96f; if(Math.Abs(factor-1)>0.01f) child.Scale(new SizeF(factor,factor)); }
+        public static void Fit(Control host,Control child) { float factor=Scale(host); if(Math.Abs(factor-1)>0.01f) child.Scale(new SizeF(factor,factor)); }
+        // Screen scale the form was laid out at (1.5 at 150%). With MonitorLock.exe.config Windows Forms tracks the DPI per
+        // monitor and DeviceDpi is right. The single exe (v6) has no config: Windows Forms then reports 96 everywhere while
+        // AutoScaleMode.Dpi still lays the form out at the system DPI, so use the system DPI as well.
+        public static float Scale(Control c) { return (WinFormsTracksDpi?c.DeviceDpi:SystemDpi)/96f; }
+        static readonly int SystemDpi=ReadSystemDpi();
+        static readonly bool WinFormsTracksDpi=SystemDpi==96 || ProbeDeviceDpi()!=96;
+        static int ProbeDeviceDpi() { using(var probe=new Control()) return probe.DeviceDpi; }
+        static int ReadSystemDpi() { try { using(var g=Graphics.FromHwnd(IntPtr.Zero)) return (int)Math.Round(g.DpiX); } catch { return 96; } }
         // Layout stays suspended until Finish, so WinForms scales the finished layout to the screen DPI (as designer code does).
         public static void SetupForm(Form f) { f.SuspendLayout(); f.BackColor=Background; f.ForeColor=Text; f.Font=Font(10,FontStyle.Regular); f.AutoScaleMode=AutoScaleMode.Dpi; f.AutoScaleDimensions=new SizeF(96,96); f.Icon=Program.AppIcon; }
         public static void Round(Graphics g,Rectangle r,int radius,Color fill,Color stroke) {

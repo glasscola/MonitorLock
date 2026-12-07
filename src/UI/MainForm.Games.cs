@@ -22,7 +22,7 @@ namespace MonitorLock {
             gameRows.Controls.Add(buttons);
             var recent=new FlowLayoutPanel {Width=850,Height=46,WrapContents=false,BackColor=Theme.Card,Margin=new Padding(0,0,0,14),Padding=new Padding(12,6,6,4)};
             recentApp=Theme.Label("",9.5f,Theme.Muted); recentApp.AutoSize=false; recentApp.Size=new Size(640,32); recentApp.TextAlign=ContentAlignment.MiddleLeft; recentApp.AutoEllipsis=true; recent.Controls.Add(recentApp);
-            recentAdd=Theme.Button("이 프로그램 추가",false); recentAdd.MinimumSize=new Size(150,32); recentAdd.Height=32; recentAdd.Click+=delegate { AddRecentGame(); }; recent.Controls.Add(recentAdd);
+            recentAdd=Theme.Button("이 프로그램 추가",false); recentAdd.MinimumSize=new Size(150,32); recentAdd.Height=32; recentAdd.Click+=delegate { if(Equals(recentAdd.Tag,true)) Notice("이미 자동 잠금에 등록된 프로그램입니다."); else AddRecentGame(); }; recent.Controls.Add(recentAdd);
             gameRows.Controls.Add(recent);
             var heading=Theme.Label("등록한 게임 "+settings.Games.Count+"개",11,Theme.Accent); heading.Font=Theme.Font(11,FontStyle.Bold); heading.Margin=new Padding(2,0,0,6); gameRows.Controls.Add(heading);
             if(settings.Games.Count==0) {
@@ -51,7 +51,7 @@ namespace MonitorLock {
             combo.SelectedIndex=Math.Max(0,ids.IndexOf(rule.Monitor));
             combo.SelectedIndexChanged+=delegate { if(combo.SelectedIndex>=0) { rule.Monitor=ids[combo.SelectedIndex]; Save(); ForceForeground(); } };
             row.Controls.Add(combo);
-            var enabled=Theme.Button(rule.Enabled?"자동 잠금 켜짐":"자동 잠금 꺼짐",rule.Enabled); enabled.MinimumSize=new Size(120,32); enabled.Height=32; enabled.Margin=new Padding(0,7,6,0);
+            var enabled=Theme.Button(rule.Enabled?"자동 잠금 켜짐":"자동 잠금 꺼짐",rule.Enabled); enabled.MinimumSize=new Size(150,32); enabled.Height=32; enabled.Margin=new Padding(0,7,6,0);
             enabled.Click+=delegate { rule.Enabled=!rule.Enabled; Save(); ForceForeground(); BuildGames(); Notice(rule.Name+" 자동 잠금을 "+(rule.Enabled?"켰습니다.":"껐습니다.")); };
             row.Controls.Add(enabled);
             var remove=Theme.Button("삭제",false); remove.MinimumSize=new Size(64,32); remove.Height=32; remove.Margin=new Padding(0,7,0,0);
@@ -69,7 +69,7 @@ namespace MonitorLock {
             if(lastExternal==null) { SetText(recentApp,"최근 사용한 프로그램이 없습니다. 게임을 실행한 뒤 이 화면으로 돌아오세요."); recentAdd.Visible=false; return; }
             SetText(recentApp,"최근 사용한 프로그램:  "+lastExternalName+"  ("+lastExternal.Exe+")");
             bool registered=IsRegistered(lastExternal.Exe);
-            recentAdd.Visible=true; recentAdd.Enabled=!registered; SetText(recentAdd,registered?"등록됨":"이 프로그램 추가");
+            recentAdd.Visible=true; recentAdd.Tag=registered; recentAdd.ForeColor=registered?Theme.Accent:Theme.Text; recentAdd.Cursor=registered?Cursors.Default:Cursors.Hand; SetText(recentAdd,registered?"✓ 등록됨":"이 프로그램 추가");
         }
         void PickGame() {
             using(var picker=new AppPicker(settings.Games.Select(g=>g.Exe)))
