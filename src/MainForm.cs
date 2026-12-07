@@ -23,7 +23,8 @@ namespace MonitorLock {
         ComboBox selector,tripTarget;
         CheckBox tripFocus;
         TextBox alias;
-        FlowLayoutPanel shortcutRows,gameRows;
+        FlowLayoutPanel shortcutRows,gameRows,presetRow;
+        ToolStripMenuItem trayPresets;
         List<MonitorInfo> monitors=new List<MonitorInfo>();
         // Who wants the cursor locked. LockPolicy turns these into the single applied state.
         string manualId="", appliedId="", autoMonitorId="";
@@ -51,6 +52,8 @@ namespace MonitorLock {
             settings.Games.RemoveAll(g=>g==null || String.IsNullOrEmpty(g.Exe));
             foreach(var g in settings.Games) { if(g.Monitor==null) g.Monitor=""; if(g.Path==null) g.Path=""; if(String.IsNullOrEmpty(g.Name)) g.Name=Path.GetFileNameWithoutExtension(g.Exe); }
             if(settings.TripTarget==null) settings.TripTarget="";
+            if(settings.Presets==null) settings.Presets=new List<DisplayPreset>();
+            settings.Presets.RemoveAll(p=>p==null || String.IsNullOrEmpty(p.Id) || p.Monitors==null || p.Monitors.Count==0);
             // Reject corrupt/overlapping persisted bindings rather than executing ambiguous actions.
             var accepted=new List<Binding>();
             foreach(var b in settings.Bindings) {
@@ -60,7 +63,7 @@ namespace MonitorLock {
             }
             settings.Bindings=accepted;
             foreach(var b in Settings.Defaults().Bindings) if(!settings.Bindings.Any(x=>x.Action==b.Action)) settings.Bindings.Add(new Binding(b.Action));
-            Theme.SetupForm(this); Text="MonitorLock v2 · 모니터와 마우스 제어"; ClientSize=new Size(1000,850); MinimumSize=new Size(850,700); StartPosition=FormStartPosition.CenterScreen;
+            Theme.SetupForm(this); Text="MonitorLock v3 · 모니터와 마우스 제어"; ClientSize=new Size(1000,850); MinimumSize=new Size(850,700); StartPosition=FormStartPosition.CenterScreen;
             BuildUI(); BuildTray();
             hotkeys.SetBindings(settings.Bindings);
             hotkeys.Fired=delegate(string action,bool pressed) { if(!IsDisposed&&IsHandleCreated) BeginInvoke((Action)delegate { if(!IsDisposed) RunAction(action,pressed); }); };
@@ -87,7 +90,7 @@ namespace MonitorLock {
             var header=new Panel {Dock=DockStyle.Top,Height=120,Padding=new Padding(26,20,26,12)};
             var title=Theme.Label("MonitorLock",25,Theme.Text); title.Font=Theme.Font(25,FontStyle.Bold); title.Location=new Point(26,15); header.Controls.Add(title);
             var tagline=Theme.Label("게임에 집중하세요. 마우스는 선택한 화면 안에.",10,Theme.Muted); tagline.Location=new Point(29,78); header.Controls.Add(tagline);
-            var version=Theme.Label("WINDOWS 10 / 11   ·   v2",9,Theme.Muted); version.Location=new Point(700,35); header.Controls.Add(version);
+            var version=Theme.Label("WINDOWS 10 / 11   ·   v3",9,Theme.Muted); version.Location=new Point(700,35); header.Controls.Add(version);
             header.Resize+=delegate { version.Left=header.ClientSize.Width-version.Width-26; };
             var tabs=new TabControl {Dock=DockStyle.Fill,Padding=new Point(22,10),Font=Theme.Font(10,FontStyle.Bold)};
             var control=new TabPage("컨트롤") {BackColor=Theme.Background,Padding=new Padding(18)};
@@ -99,7 +102,7 @@ namespace MonitorLock {
             Controls.Add(tabs); Controls.Add(header); Controls.Add(bottom);
             var layout=new TableLayoutPanel {Dock=DockStyle.Fill,ColumnCount=1,RowCount=6,AutoScroll=true,BackColor=Theme.Background};
             layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));
-            foreach(int h in new[]{104,178,54,98,98,50}) layout.RowStyles.Add(new RowStyle(SizeType.Absolute,h));
+            foreach(int h in new[]{100,150,52,146,98,46}) layout.RowStyles.Add(new RowStyle(SizeType.Absolute,h));
             control.Controls.Add(layout);
             var hero=new Panel {Dock=DockStyle.Fill,BackColor=Theme.Card,Margin=new Padding(0,0,0,10)};
             status=Theme.Label("마우스 자유 이동",19,Theme.Accent); status.Font=Theme.Font(19,FontStyle.Bold); status.Location=new Point(20,11); hero.Controls.Add(status);
@@ -120,7 +123,9 @@ namespace MonitorLock {
             var only=Theme.Button("선택한 모니터에만 표시",false); only.Click+=delegate { RunAction("only",true); }; outputButtons.Controls.Add(only);
             var extend=Theme.Button("모든 모니터 사용 (확장)",false); extend.Click+=delegate { RunAction("extend",true); }; outputButtons.Controls.Add(extend);
             var restore=Theme.Button("이전 화면 구성 복원",false); restore.Click+=delegate { RunAction("restore",true); }; outputButtons.Controls.Add(restore);
-            output.Controls.Add(outputButtons); layout.Controls.Add(output,0,3);
+            output.Controls.Add(outputButtons);
+            presetRow=new FlowLayoutPanel {Location=new Point(17,90),Height=44,Width=1100,WrapContents=false};
+            output.Controls.Add(presetRow); layout.Controls.Add(output,0,3);
             layout.Controls.Add(BuildTripCard(),0,4);
             selectionInfo=Theme.Label("",9,Theme.Muted); selectionInfo.Dock=DockStyle.Fill; selectionInfo.AutoSize=false; selectionInfo.Padding=new Padding(3,2,0,0); layout.Controls.Add(selectionInfo,0,5);
             gameRows=new FlowLayoutPanel {Dock=DockStyle.Fill,FlowDirection=FlowDirection.TopDown,WrapContents=false,AutoScroll=true,BackColor=Theme.Background}; games.Controls.Add(gameRows);
@@ -153,10 +158,14 @@ namespace MonitorLock {
             menu.Items.Add("선택 모니터 잠금 / 해제",null,delegate { RunAction("toggle",true); });
             menu.Items.Add("마우스 잠금 해제",null,delegate { RunAction("unlock",true); });
             menu.Items.Add("모든 모니터 사용",null,delegate { RunAction("extend",true); });
+            trayPresets=new ToolStripMenuItem("화면 구성"); menu.Items.Add(trayPresets);
             menu.Items.Add(new ToolStripSeparator());
             trayAddGame=new ToolStripMenuItem("방금 사용한 게임을 자동 잠금에 추가",null,delegate { AddRecentGame(); }); menu.Items.Add(trayAddGame);
             menu.Items.Add(new ToolStripSeparator()); menu.Items.Add("완전히 종료",null,delegate { quitting=true; Close(); });
             menu.Opening+=delegate {
+                trayPresets.DropDownItems.Clear();
+                foreach(var preset in settings.Presets) { string id=preset.Id; trayPresets.DropDownItems.Add(preset.Name+"  ·  "+PresetLayout.Summary(preset,monitors),null,delegate { RunAction("preset|"+id,true); }); }
+                if(settings.Presets.Count==0) trayPresets.DropDownItems.Add(new ToolStripMenuItem("저장한 구성이 없습니다") {Enabled=false});
                 if(lastExternal==null) { trayAddGame.Text="방금 사용한 게임을 자동 잠금에 추가"; trayAddGame.Enabled=false; }
                 else if(IsRegistered(lastExternal.Exe)) { trayAddGame.Text="자동 잠금 등록됨: "+lastExternalName; trayAddGame.Enabled=false; }
                 else { trayAddGame.Text="자동 잠금에 추가: "+lastExternalName; trayAddGame.Enabled=true; }
@@ -191,12 +200,14 @@ namespace MonitorLock {
                 int tripIndex=monitors.FindIndex(m=>m.Id==settings.TripTarget); tripTarget.SelectedIndex=tripIndex<0?0:tripIndex+1;
                 rebuilding=false;
                 if(gameRows.Controls.Count>0) BuildGames();
+                BuildPresets();
             }
             map.Monitors=monitors; map.Selected=settings.Selected; map.Invalidate();
             if(changed || shortcutRows.Controls.Count==0) BuildSettings(); UpdateState();
         }
         string ActionName(string action) {
             switch(action) { case "toggle":return "선택 모니터 잠금 / 해제"; case "unlock":return "잠금 해제 전용"; case "current":return "현재 마우스가 있는 모니터 잠금"; case "extend":return "모든 모니터 사용 (확장)"; case "only":return "선택한 모니터에만 표시"; case "restore":return "이전 화면 구성 복원"; case "temporary":return "누르는 동안 잠시 이동 허용"; case "trip":return "보조 화면 다녀오기 / 돌아오기"; }
+            if(action.StartsWith("preset|")) { var preset=settings.Presets.FirstOrDefault(x=>"preset|"+x.Id==action); if(preset!=null) return "'"+preset.Name+"' 구성 적용"; }
             foreach(var m in monitors) { if(action=="only|"+m.Id) return m.Number+"번에만 표시"; if(action=="lock|"+m.Id)return m.Number+"번 모니터 잠금"; }
             return "연결되지 않은 모니터의 설정";
         }
@@ -211,6 +222,7 @@ namespace MonitorLock {
                 new KeyValuePair<string,List<string>>("마우스 잠금",new List<string>{"toggle","unlock","current","temporary"}),
                 new KeyValuePair<string,List<string>>("보조 화면",new List<string>{"trip"}),
                 new KeyValuePair<string,List<string>>("화면 출력",new List<string>{"only","extend","restore"}),
+                new KeyValuePair<string,List<string>>("화면 구성 즐겨찾기",settings.Presets.Select(x=>"preset|"+x.Id).ToList()),
                 new KeyValuePair<string,List<string>>("모니터별",perMonitor)
             };
             foreach(var section in sections) {
@@ -244,7 +256,7 @@ namespace MonitorLock {
             using(var dialog=new RecordDialog(hotkeys,action,ActionName(action),settings.Bindings))
                 if(dialog.ShowDialog(this)==DialogResult.OK) { BindingFor(action).Keys=dialog.Result; BindingsChanged(); Notice("단축키를 저장했습니다."); }
         }
-        void BindingsChanged() { Save(); hotkeys.SetBindings(settings.Bindings); BuildSettings(); UpdateState(); }
+        void BindingsChanged() { Save(); hotkeys.SetBindings(settings.Bindings); BuildSettings(); BuildPresets(); UpdateState(); }
         // ---- Game auto-lock tab ----
         void BuildGames() {
             gameRows.SuspendLayout();
@@ -324,6 +336,65 @@ namespace MonitorLock {
             Notice(name+" 자동 잠금을 켰습니다. 게임 창으로 돌아가면 잠깁니다.");
         }
         void ForceForeground() { foregroundHandle=new IntPtr(-1); }
+        // ---- Display presets ----
+        void BuildPresets() {
+            if(presetRow==null) return;
+            presetRow.SuspendLayout();
+            foreach(Control c in presetRow.Controls.Cast<Control>().ToArray()) c.Dispose(); presetRow.Controls.Clear();
+            var label=Theme.Label("즐겨찾기",10,Theme.Muted); label.Margin=new Padding(0,10,12,0); presetRow.Controls.Add(label);
+            foreach(var preset in settings.Presets) {
+                var p=preset; bool missing=PresetLayout.Missing(p,monitors).Count>0;
+                var button=Theme.Button(p.Name+(missing?" · 연결 안 됨":""),false);
+                if(missing) button.ForeColor=Theme.Muted;
+                string keys=Hotkeys.Text(BindingFor("preset|"+p.Id).Keys);
+                tips.SetToolTip(button,PresetLayout.Summary(p,monitors)+(keys=="미지정"?"":"\n단축키: "+keys)+"\n우클릭: 편집 · 단축키 · 삭제");
+                button.Click+=delegate { RunAction("preset|"+p.Id,true); };
+                var menu=new ContextMenuStrip();
+                menu.Items.Add("편집 (지금 화면 위치로 다시 저장)",null,delegate { EditPreset(p); });
+                menu.Items.Add("단축키 지정",null,delegate { EditBinding("preset|"+p.Id); });
+                menu.Items.Add(new ToolStripSeparator());
+                menu.Items.Add("삭제",null,delegate { DeletePreset(p); });
+                button.ContextMenuStrip=menu;
+                presetRow.Controls.Add(button);
+            }
+            var add=Theme.Button("+ 구성 저장",false); add.ForeColor=Theme.Accent; add.Click+=delegate { EditPreset(null); };
+            tips.SetToolTip(add,"지금 화면 구성이나 원하는 모니터 조합을 즐겨찾기로 저장합니다.");
+            presetRow.Controls.Add(add);
+            foreach(Control c in presetRow.Controls) Theme.Fit(presetRow,c);
+            presetRow.ResumeLayout();
+        }
+        void EditPreset(DisplayPreset existing) {
+            var connected=monitors.ToList();
+            var initial=existing==null?connected.Where(m=>m.Active).Select(m=>m.Id).ToList():existing.Monitors.Select(m=>m.Id).ToList();
+            string primary=existing==null?connected.Where(m=>m.Active&&!m.Bounds.IsEmpty&&m.Bounds.X==0&&m.Bounds.Y==0).Select(m=>m.Id).FirstOrDefault():PresetLayout.Primary(existing).Id;
+            string title=existing==null?"화면 구성 저장":"'"+existing.Name+"' 편집";
+            string suggested=existing!=null?existing.Name:"구성 "+(settings.Presets.Count+1);
+            using(var dialog=new PresetDialog(connected,DisplayName,title,suggested,initial,primary)) {
+                if(dialog.ShowDialog(this)!=DialogResult.OK) return;
+                if(settings.Presets.Any(x=>x!=existing && String.Equals(x.Name,dialog.ResultName,StringComparison.CurrentCultureIgnoreCase))) { Notice("같은 이름의 구성이 이미 있습니다."); return; }
+                var layout=PresetLayout.Build(connected,dialog.ResultChecked,dialog.ResultPrimary,DisplayName);
+                var preset=existing??new DisplayPreset {Id=Guid.NewGuid().ToString("N").Substring(0,8)};
+                preset.Name=dialog.ResultName; preset.Monitors=layout;
+                if(existing==null) settings.Presets.Add(preset);
+                Save(); BuildPresets(); BuildSettings();
+                Notice("'"+preset.Name+"' 구성을 저장했습니다: "+PresetLayout.Summary(preset,monitors)+". 버튼을 누르면 적용합니다.");
+            }
+        }
+        void DeletePreset(DisplayPreset preset) {
+            if(MessageBox.Show(this,"'"+preset.Name+"' 구성을 삭제할까요?","MonitorLock",MessageBoxButtons.YesNo,MessageBoxIcon.Question)!=DialogResult.Yes) return;
+            settings.Presets.Remove(preset); settings.Bindings.RemoveAll(b=>b.Action=="preset|"+preset.Id);
+            Save(); hotkeys.SetBindings(settings.Bindings); BuildPresets(); BuildSettings();
+            Notice("'"+preset.Name+"' 구성을 삭제했습니다.");
+        }
+        void ApplyPreset(string id) {
+            var preset=settings.Presets.FirstOrDefault(x=>x.Id==id);
+            if(preset==null) return;
+            var missing=PresetLayout.Missing(preset,monitors);
+            if(missing.Count>0) throw new InvalidOperationException("'"+preset.Name+"' 구성의 "+String.Join(", ",missing.Select(m=>m.Name).ToArray())+" 모니터가 연결되어 있지 않습니다.");
+            if(PresetLayout.Matches(preset,monitors)) { Notice("이미 '"+preset.Name+"' 구성입니다."); return; }
+            var layout=preset.Monitors.Select(pm=>new Placement {Key=monitors.First(m=>m.Id==pm.Id).Key,X=pm.X,Y=pm.Y}).ToList();
+            ChangeDisplay(delegate { Displays.ApplyLayout(layout); });
+        }
         // ---- Actions ----
         void RunAction(string action,bool pressed) {
             if(action=="temporary") {
@@ -356,6 +427,7 @@ namespace MonitorLock {
                 else if(action=="extend") ChangeDisplay(Displays.Extend);
                 else if(action=="restore") { var snapshot=Storage.Load<DisplaySnapshot>("previous-display.xml"); if(snapshot==null) Notice("저장된 이전 화면 구성이 없습니다."); else ChangeDisplay(delegate { Displays.Restore(snapshot); }); }
                 else if(action.StartsWith("lock|")) Lock(action.Substring(5));
+                else if(action.StartsWith("preset|")) ApplyPreset(action.Substring(7));
                 else if(action.StartsWith("only|")) { string id=action.Substring(5); var m=monitors.FirstOrDefault(x=>x.Id==id); if(m==null) throw new InvalidOperationException("지정한 모니터가 연결되어 있지 않습니다."); ChangeDisplay(delegate { Displays.Only(m); }); }
             });
         }

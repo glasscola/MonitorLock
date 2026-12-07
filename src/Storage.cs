@@ -12,8 +12,8 @@ namespace MonitorLock {
         public Binding(string action, params int[] keys) { Action=action; Keys=keys; }
     }
     public class Settings {
-        public const int CurrentVersion = 2;
-        // v1 files have no Version element and load with the defaults below.
+        public const int CurrentVersion = 3;
+        // Older files miss newer elements and load with the defaults below.
         public int Version = CurrentVersion;
         public string Selected = "";
         public bool CloseToTray = true;
@@ -23,6 +23,7 @@ namespace MonitorLock {
         public List<Binding> Bindings = new List<Binding>();
         public List<Alias> Aliases = new List<Alias>();
         public List<GameRule> Games = new List<GameRule>();
+        public List<DisplayPreset> Presets = new List<DisplayPreset>();
         public static Settings Defaults() {
             var s=new Settings();
             s.Bindings.Add(new Binding("toggle", 17, 18, 76));
@@ -41,6 +42,17 @@ namespace MonitorLock {
         public string Name = "";
         public string Monitor = "";
         public bool Enabled = true;
+    }
+    // A saved display layout. Monitors are identified by device path, which survives reboots; the primary sits at (0,0).
+    public class DisplayPreset {
+        public string Id = "";
+        public string Name = "";
+        public List<PresetMonitor> Monitors = new List<PresetMonitor>();
+    }
+    public class PresetMonitor {
+        public string Id = "";
+        public string Name = "";
+        public int X, Y, Width, Height;
     }
     public class Alias { public string Id=""; public string Name=""; }
     internal static class Storage {

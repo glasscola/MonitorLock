@@ -83,17 +83,49 @@ namespace MonitorLock {
                 Assert(LockPolicy.TripTarget(list,"",a)==b); Assert(LockPolicy.TripTarget(list,"c",a)==c); Assert(LockPolicy.TripTarget(list,"a",a)==null);
                 Assert(LockPolicy.TripTarget(list,"missing",b)==a); Assert(LockPolicy.TripTarget(new List<MonitorInfo>{a},"",a)==null);
             });
-            test("Version 1 settings load with version 2 defaults",delegate {
+            test("Version 1 settings load with current defaults",delegate {
                 File.WriteAllText(Storage.FilePath("test-v1.xml"),"<?xml version=\"1.0\"?><Settings xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\"><Selected>m1</Selected><CloseToTray>false</CloseToTray><Toasts>true</Toasts><Bindings><Binding><Action>toggle</Action><Keys><int>17</int><int>18</int><int>76</int></Keys></Binding></Bindings><Aliases /></Settings>");
                 var loaded=Storage.Load<Settings>("test-v1.xml"); Storage.Delete("test-v1.xml");
                 Assert(loaded!=null && loaded.Selected=="m1" && !loaded.CloseToTray && loaded.Games!=null && loaded.Games.Count==0 && loaded.TripFocus && loaded.TripTarget=="");
                 var s=Settings.Defaults(); s.Games.Add(new GameRule{Exe="x.exe",Name="X",Monitor="m2",Enabled=false}); Storage.Save("test-v2.xml",s);
                 var back=Storage.Load<Settings>("test-v2.xml"); Storage.Delete("test-v2.xml");
-                Assert(back.Version==2 && back.Games.Count==1 && back.Games[0].Monitor=="m2" && !back.Games[0].Enabled && back.Bindings.Any(b=>b.Action=="trip"));
+                Assert(back.Version==Settings.CurrentVersion && back.Games.Count==1 && back.Games[0].Monitor=="m2" && !back.Games[0].Enabled && back.Bindings.Any(b=>b.Action=="trip"));
             });
             test("Process identification reads this program's executable",delegate {
                 string path=WindowTools.ProcessPath((uint)Process.GetCurrentProcess().Id);
                 Assert(path!=null && path.EndsWith(".exe",StringComparison.OrdinalIgnoreCase)); Assert(WindowTools.Applications()!=null);
+            });
+            // ---- v3 ----
+            test("Preset keeps current positions with the primary at the origin",delegate {
+                var a=Fake("a",1,0,0,2560,1440); var b=Fake("b",2,2560,180,1920,1080); var c=Fake("c",3,0,0,0,0); c.Active=false; c.Bounds=System.Drawing.Rectangle.Empty;
+                var all=new List<MonitorInfo>{a,b,c}; Func<MonitorInfo,string> n=m=>m.Name;
+                var work=PresetLayout.Build(all,new[]{"a","b"},"a",n); Assert(work.Count==2 && work.Any(p=>p.Id=="a"&&p.X==0&&p.Y==0) && work.Any(p=>p.Id=="b"&&p.X==2560&&p.Y==180));
+                var flipped=PresetLayout.Build(all,new[]{"a","b"},"b",n); Assert(flipped.Any(p=>p.Id=="a"&&p.X==-2560&&p.Y==-180) && flipped.Any(p=>p.Id=="b"&&p.X==0&&p.Y==0));
+                var tv=PresetLayout.Build(all,new[]{"a","c"},"a",n); Assert(tv.Any(p=>p.Id=="c"&&p.X==2560&&p.Y==0));
+                var only=PresetLayout.Build(all,new[]{"c"},"c",n); Assert(only.Count==1 && only[0].X==0 && only[0].Y==0);
+                bool threw=false; try { PresetLayout.Build(all,new string[0],"a",n); } catch(InvalidOperationException) { threw=true; } Assert(threw);
+            });
+            test("Preset detects missing monitors and an already applied layout",delegate {
+                var a=Fake("a",1,0,0,2560,1440); var b=Fake("b",2,2560,180,1920,1080);
+                var preset=new DisplayPreset{Id="p",Name="작업용",Monitors=PresetLayout.Build(new[]{a,b},new[]{"a","b"},"a",m=>m.Name)};
+                Assert(PresetLayout.Missing(preset,new[]{a,b}).Count==0 && PresetLayout.Missing(preset,new[]{a}).Single().Id=="b");
+                Assert(PresetLayout.Matches(preset,new[]{a,b}));
+                var moved=Fake("b",2,2560,0,1920,1080); Assert(!PresetLayout.Matches(preset,new[]{a,moved}));
+                var off=Fake("b",2,0,0,0,0); off.Active=false; Assert(!PresetLayout.Matches(preset,new[]{a,off}));
+                Assert(PresetLayout.Summary(preset,new[]{a,b})=="1번(주) + 2번");
+            });
+            test("Preset fallback places monitors side by side around the primary",delegate {
+                var wanted=new List<Placement>{new Placement{Key="b",X=3000,Y=500},new Placement{Key="a",X=0,Y=0},new Placement{Key="c",X=-1000,Y=0}};
+                var sizes=new Dictionary<string,System.Drawing.Size>{{"a",new System.Drawing.Size(1920,1080)},{"c",new System.Drawing.Size(1280,1024)}};
+                var r=PresetLayout.Compact(wanted,sizes,"a");
+                Assert(r.First(p=>p.Key=="c").X==-1280 && r.First(p=>p.Key=="a").X==0 && r.First(p=>p.Key=="b").X==1920 && r.All(p=>p.Y==0));
+            });
+            test("Presets survive saving and older settings load without them",delegate {
+                var s=Settings.Defaults(); s.Presets.Add(new DisplayPreset{Id="p1",Name="TV용",Monitors=new List<PresetMonitor>{new PresetMonitor{Id="tv",Name="LG TV",X=0,Y=0,Width=3840,Height=2160}}}); s.Bindings.Add(new Binding("preset|p1",120));
+                Storage.Save("test-v3.xml",s); var back=Storage.Load<Settings>("test-v3.xml"); Storage.Delete("test-v3.xml");
+                Assert(back.Version==3 && back.Presets.Count==1 && back.Presets[0].Monitors[0].Width==3840 && back.Bindings.Any(b=>b.Action=="preset|p1"));
+                File.WriteAllText(Storage.FilePath("test-v2.xml"),"<?xml version=\"1.0\"?><Settings><Version>2</Version><Games /></Settings>");
+                var old=Storage.Load<Settings>("test-v2.xml"); Storage.Delete("test-v2.xml"); Assert(old!=null && old.Presets!=null && old.Presets.Count==0);
             });
             results.Add("RESULT: "+(results.Count-failed)+" passed, "+failed+" failed");
             File.WriteAllLines(String.IsNullOrEmpty(reportPath)?Storage.FilePath("self-test.txt"):reportPath,results.ToArray()); return failed==0?0:1;
@@ -139,6 +171,27 @@ namespace MonitorLock {
                 }
                 Displays.Extend(); Thread.Sleep(350); Assert(Displays.List().All(m=>m.Active)); Displays.Restore(original);
                 results.Add("PASS Extend mode and original configuration restoration");
+                // A preset saved from the current layout must bring back the same monitors at the same positions.
+                Thread.Sleep(350); var before=Displays.List().Where(m=>m.Active&&!m.Bounds.IsEmpty).ToList();
+                var saved=PresetLayout.Build(before,before.Select(m=>m.Id).ToList(),before.First(m=>m.Bounds.X==0&&m.Bounds.Y==0).Id,m=>m.Name);
+                Displays.Only(before.Last()); Thread.Sleep(350); Assert(Displays.List().Count(m=>m.Active)==1);
+                var now=Displays.List(); Displays.ApplyLayout(saved.Select(p=>new Placement{Key=now.First(m=>m.Id==p.Id).Key,X=p.X,Y=p.Y}).ToList()); Thread.Sleep(350);
+                var after=Displays.List().Where(m=>m.Active&&!m.Bounds.IsEmpty).ToList();
+                Assert(after.Count==before.Count && before.All(b=>after.Any(x=>x.Id==b.Id&&x.Bounds.Location==b.Bounds.Location)));
+                Displays.Restore(original); Thread.Sleep(350);
+                results.Add("PASS Display preset re-applies the saved monitors and positions");
+                if(before.Count>1) {
+                    // Making another monitor primary moves the desktop origin to it while keeping relative positions.
+                    var other=before.First(m=>!(m.Bounds.X==0&&m.Bounds.Y==0));
+                    var swap=PresetLayout.Build(before,before.Select(m=>m.Id).ToList(),other.Id,m=>m.Name);
+                    now=Displays.List(); Displays.ApplyLayout(swap.Select(p=>new Placement{Key=now.First(m=>m.Id==p.Id).Key,X=p.X,Y=p.Y}).ToList()); Thread.Sleep(350);
+                    var swapped=Displays.List().Where(m=>m.Active&&!m.Bounds.IsEmpty).ToList();
+                    Assert(swapped.Count==before.Count && swapped.First(m=>m.Id==other.Id).Bounds.Location==System.Drawing.Point.Empty);
+                    Assert(swap.All(p=>{ var b2=swapped.First(m=>m.Id==p.Id).Bounds; return b2.X==p.X&&b2.Y==p.Y; }));
+                    Displays.Restore(original); Thread.Sleep(350);
+                    Assert(Displays.List().Where(m=>m.Active&&!m.Bounds.IsEmpty).All(m=>before.Any(x=>x.Id==m.Id&&x.Bounds.Location==m.Bounds.Location)));
+                    results.Add("PASS Display preset can make another monitor primary and the original returns");
+                }
                 Storage.Delete("probe-ready.txt");
                 using(var probe=Process.Start(new ProcessStartInfo(Application.ExecutablePath,"--safety-probe --data-dir "+Program.Quote(Storage.DirectoryPath)) {UseShellExecute=false,CreateNoWindow=true,WindowStyle=ProcessWindowStyle.Hidden})) {
                     bool killed=false;
